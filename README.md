@@ -1,55 +1,59 @@
-# Synapse | Workspace Pipeline Matrix
+# Synapse
 
-A high-performance, granular task management matrix built using modern software design methodologies. Synapse provides robust workflow node tracking, persistent state orchestration, and complete forensic audit telemetry mapping with dynamic analytical feedback.
+Synapse is a real-time Kanban board for teams to organize and track tasks, built with React and Supabase.
 
-**🌐 Live Production Deployment:** [https://aryan740.github.io/Kanban-Project/](https://aryan740.github.io/Kanban-Project/)
+**Live app (sign-in required):** [https://aryan740.github.io/Kanban-Project/](https://aryan740.github.io/Kanban-Project/)
 
----
+![Synapse Kanban board demo showing a card moving from To Do to In Progress and filtering by High priority](docs/board-demo.gif)
 
-## 🛠️ Core System Architecture & Engineering
+*Local capture with fictional sample tasks: moving a task card from To Do to In Progress and applying the High priority filter.*
 
-The interface is engineered around a deterministic state engine that models task cards as system nodes mutating across predefined lifecycle steps.
+## Features
 
-* **State Orchestration Platform:** Leverages a strict React Context API architecture driven by formal transaction reducers (`TaskContext.jsx`), preventing race conditions and unexpected state hydration drops.
-* **Asset Performance Modularity:** Complete static bundle generation via Vite with structural relative asset mapping (`base: './'`), completely bypassing infrastructure subdirectory routing capitalization errors.
-* **Database Integration Layer:** Real-time event persistence and authorization streaming maps directly to a decoupled Supabase authentication core.
-* **Forensic Audit Trails:** Every user-initiated action—creation, lane transition, description updates, and deletions—is tracked with precise immutable transaction logging containing timestamps, operator signatures, and action metadata.
+- **Five-column Kanban board:** Track work across `Backlog`, `To Do`, `In Progress`, `Review`, and `Done` with drag-and-drop, touch drag, keyboard arrows (`ArrowLeft` / `ArrowRight`), and quick-move buttons.
+- **Team workspaces and roles:** Create a workspace as an `admin` or join via an invite link (`?join=<org_id>`) or organization ID. Admins and managers create, edit, assign, and soft-delete tasks; employees can view their assigned tasks, update status, toggle checklist subtasks, and post comments.
+- **Task details, checklists, and comments:** Set titles, descriptions, priority (`low`, `medium`, `high`), due dates, assignees, checklists, and task comments. Each task includes an activity timeline exportable as CSV or JSON.
+- **Search, filters, and sorting:** Filter by keyword, priority (`All`, `High`, `Medium`, `Low`), or `My tasks`, and sort columns by newest, priority, or due date.
+- **Admin summary and trash recovery:** Admins get live counts for total, in-progress, completed, overdue, and high-priority tasks. Admins and managers can restore soft-deleted tasks or permanently delete them from Workspace Activity & Trash.
+- **Live updates and themes:** Uses Supabase Realtime for task changes, activity notifications, and online teammate presence, with Light, Dark, and System theme modes.
 
----
+## Tech Stack
 
-## 🎛️ Feature Matrix Specs
+- **Frontend:** React 19, Vite 7, Tailwind CSS v4, Lucide React
+- **Backend & Auth:** Supabase (`@supabase/supabase-js` for email/password Auth, PostgreSQL, and Realtime)
+- **Deployment:** GitHub Pages (`gh-pages`)
 
-### 1. Granular Dynamic Analytics
-* Provides real-time mathematical parameter validation tracking active metrics (Total Tasks, Urgency Thresholds, Completed Nodes, Efficiency Vector rates).
-* Automatic state sanitization filters out soft-deleted structural entities from the primary counters instantly upon deletion.
+## Local Setup
 
-### 2. Advanced Soft-Delete & Retention Matrix
-* Deleted nodes are excluded from the core Kanban viewport layout but retained in the `GlobalLogCenter` buffer.
-* Implements a continuous **48-Hour Retention Lease Window** calculated dynamically from the UTC deletion timestamp.
-* Visual separation paradigm maps archived entries with custom high-contrast states (`border-dashed`, reduced line-weight opacity, and dynamic typographical strikethroughs).
+1. **Clone and install dependencies**
 
-### 3. Glassmorphic 3D Identity Guard
-* A responsive, highly optimized login vector layout (`Auth.jsx`) featuring clean linear gradients, high-density SVG micro-icons, ambient blur layering, and real-time email dispatch verification logic.
+   ```bash
+   git clone https://github.com/aryan740/Kanban-Project.git
+   cd Kanban-Project
+   npm install
+   ```
 
----
+2. **Add Supabase credentials**
 
-## 💻 Technical Stack Matrix
+   Create a `.env.local` file in the project root:
 
-| Layer | Technology | Operational Context |
-| :--- | :--- | :--- |
-| **Frontend Core** | React 18 / JavaScript ES6+ | Declarative layout generation and lifecycle control |
-| **Styling Architecture** | Tailwind CSS | Utility-first high-density grid interfaces |
-| **State Machinery** | React Context + useReducer | Immutable data processing pipeline |
-| **Backend / Auth** | Supabase Engine | Real-time identity tracking & session tokens |
-| **Iconography** | Lucide React | High-contrast structural vector paths |
+   ```env
+   VITE_SUPABASE_URL=your_supabase_project_url
+   VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+   ```
 
----
+   The app expects Supabase tables `organizations`, `profiles`, `tasks`, and `task_logs` with appropriate Row Level Security policies and Realtime enabled.
 
-## ⚙️ Installation & Local Replication
+3. **Start the development server**
 
-To spin up a local development instance of the execution environment, execute the following parameters inside your root terminal:
+   ```bash
+   npm run dev
+   ```
 
-### 1. Clone the Node Repository
-```bash
-git clone [https://github.com/aryan740/Kanban-Project.git](https://github.com/aryan740/Kanban-Project.git)
-cd Kanban-Project
+4. **Available scripts**
+
+   - `npm run dev` — start the Vite development server
+   - `npm run lint` — run ESLint
+   - `npm run build` — build the production bundle into `dist/`
+   - `npm run preview` — preview the production build locally
+   - `npm run deploy` — build and publish `dist/` to the `gh-pages` branch
