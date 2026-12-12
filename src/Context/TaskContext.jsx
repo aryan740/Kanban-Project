@@ -113,6 +113,7 @@ export function TaskProvider({ children }) {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadedOrgId, setLoadedOrgId] = useState(null);
   const [toasts, setToasts] = useState([]);
   const signingUpRef = useRef(false);
 
@@ -141,7 +142,12 @@ export function TaskProvider({ children }) {
     const root = window.document.documentElement;
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     const applyTheme = () => {
+      root.classList.add('theme-switching');
       root.classList.toggle('dark', state.theme === 'dark' || (state.theme === 'system' && mediaQuery.matches));
+      void root.offsetHeight;
+      requestAnimationFrame(() => {
+        root.classList.remove('theme-switching');
+      });
     };
 
     applyTheme();
@@ -175,7 +181,6 @@ export function TaskProvider({ children }) {
         }
       }
 
-      // If Auth signup flow is currently inserting the org & profile, let Auth.jsx finish and call refreshProfile
       if (signingUpRef.current) {
         return null;
       }
@@ -258,6 +263,7 @@ export function TaskProvider({ children }) {
           } else {
             setUser(null);
             setProfile(null);
+            setLoadedOrgId(null);
             dispatch({ type: 'RESET_WORKSPACE' });
           }
         } catch (err) {
@@ -301,15 +307,14 @@ export function TaskProvider({ children }) {
   // Sync Organization, Members, Metadata, Logs & Realtime Channels
   useEffect(() => {
     if (!orgId) return;
-
-    fetchTasks(orgId);
+    let isMounted = true;
 
     const fetchOrgMembers = async () => {
       const { data } = await supabase
         .from('profiles')
         .select('*')
         .eq('org_id', orgId);
-      if (data) {
+      if (data && isMounted) {
         dispatch({ type: 'SET_ORG_MEMBERS', payload: data });
       }
     };
@@ -320,7 +325,7 @@ export function TaskProvider({ children }) {
         .select('name')
         .eq('id', orgId)
         .maybeSingle();
-      if (!error && data) {
+      if (!error && data && isMounted) {
         dispatch({ type: 'SET_ORG_NAME', payload: data.name || null });
       }
     };
@@ -332,14 +337,19 @@ export function TaskProvider({ children }) {
         .eq('org_id', orgId)
         .order('created_at', { ascending: false })
         .limit(25);
-      if (!error && data) {
+      if (!error && data && isMounted) {
         dispatch({ type: 'SET_RECENT_LOGS', payload: data });
       }
     };
 
-    fetchOrgMembers();
-    fetchOrganizationMetadata();
-    fetchRecentLogs();
+    Promise.all([
+      fetchTasks(orgId),
+      fetchOrgMembers(),
+      fetchOrganizationMetadata(),
+      fetchRecentLogs()
+    ]).finally(() => {
+      if (isMounted) setLoadedOrgId(orgId);
+    });
 
     const channel = supabase.channel(`org_realtime_${orgId}`, {
       config: { presence: { key: presenceKey } }
@@ -427,9 +437,12 @@ export function TaskProvider({ children }) {
       });
 
     return () => {
+      isMounted = false;
       supabase.removeChannel(channel);
     };
   }, [orgId, presenceKey, profileRole, fetchTasks]);
+
+  const isWorkspaceHydrating = Boolean(orgId && loadedOrgId !== orgId);
 
   // Atomic Audit Log Action Handler
   const logTaskAction = useCallback(async (taskId, action, details) => {
@@ -551,6 +564,7 @@ export function TaskProvider({ children }) {
         user,
         profile,
         loading,
+        isWorkspaceHydrating,
         createTask,
         updateTaskStatus,
         deleteTask,

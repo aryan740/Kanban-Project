@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { canAssignTasks, canUpdateTask, useTasks } from '../../Context/TaskContext';
 import Card from '../kanban/Card';
-import { Search, X, Filter, Plus, BarChart3, ChevronDown, UserCheck } from 'lucide-react';
+import { Search, X, Plus, BarChart3, UserCheck } from 'lucide-react';
 
 const COLUMNS = [
   { id: 'backlog', title: 'Backlog', accent: 'bg-slate-400' },
@@ -9,6 +9,13 @@ const COLUMNS = [
   { id: 'in_progress', title: 'In Progress', accent: 'bg-amber-500' },
   { id: 'review', title: 'Review', accent: 'bg-purple-500' },
   { id: 'done', title: 'Done', accent: 'bg-emerald-500' }
+];
+
+const PRIORITY_OPTIONS = [
+  { value: 'all', label: 'All' },
+  { value: 'high', label: 'High' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'low', label: 'Low' }
 ];
 
 export default function Board({ onOpenModal, onOpenAudit, showAnalytics, onToggleAnalytics }) {
@@ -73,7 +80,7 @@ export default function Board({ onOpenModal, onOpenAudit, showAnalytics, onToggl
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {/* Search */}
-          <div className="relative w-full sm:w-64">
+          <div className="relative w-full sm:w-56">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -94,29 +101,38 @@ export default function Board({ onOpenModal, onOpenAudit, showAnalytics, onToggl
             )}
           </div>
 
-          {/* Priority Filter */}
-          <div className="relative flex items-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5">
-            <Filter className="w-3.5 h-3.5 text-slate-400 mr-1.5" />
-            <select
-              value={state.filters.priority}
-              onChange={(e) => dispatch({ type: 'SET_FILTERS', payload: { priority: e.target.value } })}
-              className="bg-transparent text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer pr-5 appearance-none dark:[&>option]:bg-slate-900 dark:[&>option]:text-white"
-              aria-label="Filter by priority"
-            >
-              <option value="all">All priorities</option>
-              <option value="high">High priority</option>
-              <option value="medium">Medium priority</option>
-              <option value="low">Low priority</option>
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2 pointer-events-none" />
+          {/* Priority Filter Segmented Control */}
+          <div
+            className="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-0.5"
+            role="group"
+            aria-label="Filter by priority"
+          >
+            {PRIORITY_OPTIONS.map((opt) => {
+              const active = state.filters.priority === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => dispatch({ type: 'SET_FILTERS', payload: { priority: opt.value } })}
+                  aria-pressed={active}
+                  className={`px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer ${
+                    active
+                      ? 'bg-slate-900 text-white dark:bg-indigo-600 dark:text-white'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
           </div>
 
-          {/* My Tasks Toggle (for Admins & Managers) */}
+          {/* My Tasks Toggle */}
           {canCreateIssue && (
             <button
               type="button"
               onClick={() => dispatch({ type: 'SET_FILTERS', payload: { assignedToMe: !assignedToMeOnly } })}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
                 assignedToMeOnly
                   ? 'bg-indigo-50 border-indigo-200 text-indigo-700 dark:bg-indigo-950/50 dark:border-indigo-800 dark:text-indigo-300'
                   : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -144,7 +160,7 @@ export default function Board({ onOpenModal, onOpenAudit, showAnalytics, onToggl
             <button
               type="button"
               onClick={onToggleAnalytics}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
                 showAnalytics
                   ? 'bg-slate-100 border-slate-300 text-slate-800 dark:bg-slate-800 dark:border-slate-600 dark:text-slate-100'
                   : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -160,7 +176,7 @@ export default function Board({ onOpenModal, onOpenAudit, showAnalytics, onToggl
             <button
               type="button"
               onClick={() => onOpenModal(null, 'backlog')}
-              className="inline-flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors shadow-2xs cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 rounded-lg text-xs font-medium shadow-2xs cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>New task</span>
@@ -169,8 +185,8 @@ export default function Board({ onOpenModal, onOpenAudit, showAnalytics, onToggl
         </div>
       </div>
 
-      {/* Columns */}
-      <div className="flex-1 flex gap-4 overflow-x-auto pb-2 items-stretch">
+      {/* Columns Grid — fits 5 columns cleanly on lg+ (1024px/1280px+) with zero horizontal clipping */}
+      <div className="flex-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3 items-stretch min-h-0">
         {COLUMNS.map(col => {
           const columnTasks = activeTasks.filter(t => {
             const s = t.status ? t.status.toLowerCase().replace('-', '_').trim() : '';
@@ -188,13 +204,13 @@ export default function Board({ onOpenModal, onOpenAudit, showAnalytics, onToggl
               onDragOver={(e) => handleDragOver(e, col.id)}
               onDragLeave={handleDragLeave}
               onDrop={(e) => handleDrop(e, col.id)}
-              className={`flex flex-col min-w-[265px] flex-1 max-h-[calc(100vh-14rem)] rounded-xl p-3 bg-slate-100/80 border border-slate-200/70 transition-colors dark:bg-slate-900/70 dark:border-slate-800 ${
+              className={`flex flex-col min-w-0 min-h-[280px] max-h-[calc(100vh-14.5rem)] rounded-xl p-3 bg-slate-100/80 border border-slate-200/70 dark:bg-slate-900/70 dark:border-slate-800 ${
                 activeOverColumn === col.id
                   ? 'bg-indigo-50/70 border-dashed border-indigo-400 dark:bg-indigo-950/30 dark:border-indigo-500'
                   : ''
               }`}
             >
-              <div className="flex items-center justify-between mb-3 px-1">
+              <div className="flex items-center justify-between mb-3 px-1 select-none">
                 <div className="flex items-center gap-2 min-w-0">
                   <span className={`w-2 h-2 rounded-full shrink-0 ${col.accent}`} />
                   <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
@@ -209,7 +225,7 @@ export default function Board({ onOpenModal, onOpenAudit, showAnalytics, onToggl
                   <button
                     type="button"
                     onClick={() => onOpenModal(null, col.id)}
-                    className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 dark:hover:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 dark:hover:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
                     title={`Add task to ${col.title}`}
                     aria-label={`Add task to ${col.title}`}
                   >
@@ -235,7 +251,7 @@ export default function Board({ onOpenModal, onOpenAudit, showAnalytics, onToggl
                     />
                   ))
                 ) : (
-                  <div className="h-24 flex items-center justify-center border border-dashed border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-400 dark:text-slate-500">
+                  <div className="h-24 flex items-center justify-center border border-dashed border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-400 dark:text-slate-500 select-none">
                     No tasks
                   </div>
                 )}

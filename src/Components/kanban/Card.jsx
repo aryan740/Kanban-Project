@@ -61,6 +61,7 @@ export default function Card({ task, onOpenModal, onOpenAudit, isSearchActive = 
       showToast('You can only move tasks assigned to you.', 'error');
       return;
     }
+    window.getSelection()?.removeAllRanges();
     e.dataTransfer.setData('text/plain', task.id);
     e.dataTransfer.effectAllowed = 'move';
   };
@@ -70,7 +71,7 @@ export default function Card({ task, onOpenModal, onOpenAudit, isSearchActive = 
       draggable={canUpdate}
       onDragStart={handleDragStart}
       onClick={() => { if (canUpdate) onOpenModal(task); }}
-      className={`group relative rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-sm transition-all ${
+      className={`group relative rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-sm select-none ${
         isSearchActive
           ? isSearchMatch
             ? 'ring-2 ring-indigo-500/30'
@@ -99,7 +100,7 @@ export default function Card({ task, onOpenModal, onOpenAudit, isSearchActive = 
               e.stopPropagation();
               onOpenAudit(task);
             }}
-            className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-md transition-colors cursor-pointer"
+            className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-md cursor-pointer"
             title="View task activity"
             aria-label="View task activity"
           >
@@ -115,7 +116,7 @@ export default function Card({ task, onOpenModal, onOpenAudit, isSearchActive = 
                 e.stopPropagation();
                 onOpenModal(task);
               }}
-              className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-md transition-colors cursor-pointer"
+              className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-md cursor-pointer"
               title={canDelete ? 'Edit task' : 'Update progress'}
               aria-label={canDelete ? 'Edit task' : 'Update progress'}
             >
@@ -134,7 +135,7 @@ export default function Card({ task, onOpenModal, onOpenAudit, isSearchActive = 
                 console.log('Delete clicked for task:', task.id);
                 deleteTask(task.id);
               }}
-              className="p-1.5 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md transition-colors cursor-pointer"
+              className="p-1.5 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md cursor-pointer"
               title="Move to trash"
               aria-label="Move task to trash"
             >

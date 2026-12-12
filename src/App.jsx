@@ -151,7 +151,7 @@ function MissingWorkspaceSetup({ user, profile, refreshProfile, showToast }) {
 }
 
 export default function App() {
-  const { user, profile, loading, refreshProfile, showToast } = useTasks();
+  const { user, profile, loading, isWorkspaceHydrating, refreshProfile, showToast } = useTasks();
   const [modalState, setModalState] = useState(null);
   const [activeAuditTask, setActiveAuditTask] = useState(null);
   const [showGeneralLogs, setShowGeneralLogs] = useState(false);
@@ -179,7 +179,7 @@ export default function App() {
     window.location.reload();
   };
 
-  if (loading || (user && !profile)) {
+  if (loading || (user && !profile) || (user && profile?.org_id && isWorkspaceHydrating)) {
     if (user && !profile && timedOutUid === user.id) {
       return (
         <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col items-center justify-center gap-4 p-4 text-center">
