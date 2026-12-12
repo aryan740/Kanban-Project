@@ -8,3 +8,7 @@
 .dark {
   color-scheme: dark;
 }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+}

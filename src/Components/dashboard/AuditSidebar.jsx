@@ -2,14 +2,21 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabaseClient';
 import { X, Clock, User, Activity, Download, Calendar, UserCheck } from 'lucide-react';
 
+const ACTION_LABELS = {
+  TASK_CREATED: 'Task Created',
+  STATUS_CHANGE: 'Status Updated',
+  TASK_EDITED: 'Task Updated',
+  CHECKLIST_UPDATE: 'Checklist Updated',
+  TASK_DELETED: 'Moved to Trash',
+  TASK_RESTORED: 'Task Restored'
+};
+
 export default function AuditSidebar({ task, onClose }) {
   const [dbLogs, setDbLogs] = useState([]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
+      if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -32,7 +39,7 @@ export default function AuditSidebar({ task, onClose }) {
         } else if (isMounted) {
           setDbLogs([]);
         }
-      } catch (err) {
+      } catch {
         if (isMounted) setDbLogs([]);
       }
     };
@@ -53,11 +60,7 @@ export default function AuditSidebar({ task, onClose }) {
       date = new Date(dateStr);
     }
     if (isNaN(date.getTime())) return 'No due date';
-    return date.toLocaleDateString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
-    });
+    return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
   const formatDateTime = (dateStr) => {
@@ -79,6 +82,7 @@ export default function AuditSidebar({ task, onClose }) {
     if (s === 'in_progress' || s === 'in-progress') return 'In Progress';
     if (s === 'todo') return 'To Do';
     if (s === 'done') return 'Done';
+    if (s === 'review') return 'Review';
     if (s === 'backlog') return 'Backlog';
     return statusStr.charAt(0).toUpperCase() + statusStr.slice(1);
   };
@@ -91,24 +95,24 @@ export default function AuditSidebar({ task, onClose }) {
 
   const getStatusBadgeStyle = (statusStr) => {
     const s = String(statusStr || '').toLowerCase();
-    if (s === 'done') return 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800';
-    if (s === 'in_progress' || s === 'in-progress') return 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800';
-    if (s === 'todo') return 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800';
-    return 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+    if (s === 'done') return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800';
+    if (s === 'in_progress' || s === 'in-progress') return 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800';
+    if (s === 'todo') return 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800';
+    return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
   };
 
   const getPriorityBadgeStyle = (priorityStr) => {
     const p = String(priorityStr || '').toLowerCase();
-    if (p === 'high') return 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800';
-    if (p === 'medium') return 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800';
+    if (p === 'high') return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800';
+    if (p === 'medium') return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800';
     return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
   };
 
   const getTimelineEvents = () => {
     if (dbLogs.length > 0) {
       return dbLogs.map((log) => ({
-        title: log.action || 'Activity Logged',
-        details: log.details || 'Task record updated.',
+        title: ACTION_LABELS[log.action] || log.action || 'Activity Logged',
+        details: log.details || 'Task updated.',
         timestamp: log.created_at || log.timestamp,
         user: log.operator || 'System'
       }));
@@ -120,8 +124,8 @@ export default function AuditSidebar({ task, onClose }) {
 
     if (rawLogs) {
       return rawLogs.map((log) => ({
-        title: log.action || log.title || 'Activity Logged',
-        details: log.details || log.message || log.description || 'Task record updated.',
+        title: ACTION_LABELS[log.action] || log.action || log.title || 'Activity Logged',
+        details: log.details || log.message || log.description || 'Task updated.',
         timestamp: log.timestamp || log.created_at || task.updated_at || task.created_at,
         user: log.user || log.operator || log.created_by || 'System'
       }));
@@ -183,7 +187,7 @@ export default function AuditSidebar({ task, onClose }) {
         `"${event.timestamp ? formatDateTime(event.timestamp) : ''}"`,
         `"${event.title || ''}"`,
         `"${event.user || ''}"`,
-        `"${event.details || ''}"`
+        `"${String(event.details || '').replace(/"/g, '""')}"`
       ]);
       fileContent = [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
       mimeType = 'text/csv';
@@ -199,36 +203,40 @@ export default function AuditSidebar({ task, onClose }) {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const assignedUser = task.assigned_to || task.assignedTo || 'Unassigned';
   const dueDateDisplay = formatDate(task.due_date || task.dueDate);
 
   return (
-    <div 
-      className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex justify-end transition-opacity"
+    <div
+      className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex justify-end"
       onClick={onClose}
     >
-      <div 
-        className="w-full max-w-md bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl h-full flex flex-col select-none relative"
+      <div
+        className="w-full max-w-md bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-xl h-full flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/50">
-          <div className="flex items-center gap-2">
-            <Activity className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 rounded-lg">
+              <Activity className="w-4 h-4" />
+            </div>
             <div>
-              <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 Task Activity & Details
               </h3>
-              <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                History and details for this task
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Timeline and metadata
               </p>
             </div>
           </div>
-          <button 
+          <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 hover:bg-slate-200/60 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg transition-colors cursor-pointer"
+            className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg transition-colors cursor-pointer"
             aria-label="Close activity sidebar"
           >
             <X className="w-4 h-4" />
@@ -236,97 +244,99 @@ export default function AuditSidebar({ task, onClose }) {
         </div>
 
         {/* Task Details Summary */}
-        <div className="p-5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-900/60 space-y-3">
+        <div className="p-5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/60 space-y-3">
           <div>
-            <h4 className="text-sm font-bold text-slate-800 dark:text-slate-100 tracking-tight leading-snug">
+            <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 leading-snug">
               {task.title || 'Untitled Task'}
             </h4>
             {task.description && (
-              <p className="text-xs font-normal text-slate-600 dark:text-slate-400 mt-1 line-clamp-3">
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 line-clamp-3 leading-relaxed">
                 {task.description}
               </p>
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-2 pt-1">
+          <div className="grid grid-cols-2 gap-2.5 pt-1">
             <div className="flex items-center gap-2 text-xs">
-              <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500 uppercase">Status:</span>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${getStatusBadgeStyle(task.status)}`}>
+              <span className="text-slate-500 dark:text-slate-400">Status:</span>
+              <span className={`text-[11px] font-medium px-2 py-0.5 rounded-md border ${getStatusBadgeStyle(task.status)}`}>
                 {formatStatus(task.status)}
               </span>
             </div>
 
             <div className="flex items-center gap-2 text-xs">
-              <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500 uppercase">Priority:</span>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${getPriorityBadgeStyle(task.priority)}`}>
+              <span className="text-slate-500 dark:text-slate-400">Priority:</span>
+              <span className={`text-[11px] font-medium px-2 py-0.5 rounded-md border ${getPriorityBadgeStyle(task.priority)}`}>
                 {formatPriority(task.priority)}
               </span>
             </div>
 
             <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
-              <UserCheck className="w-3.5 h-3.5 text-slate-400" />
-              <span className="text-[11px] font-medium truncate">{assignedUser}</span>
+              <UserCheck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span className="truncate">{assignedUser}</span>
             </div>
 
             <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
-              <Calendar className="w-3.5 h-3.5 text-slate-400" />
-              <span className="text-[11px] font-medium">{dueDateDisplay}</span>
+              <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span>{dueDateDisplay}</span>
             </div>
           </div>
 
-          {/* Export Activity Actions */}
-          <div className="pt-2 flex items-center gap-2 border-t border-dashed border-slate-200 dark:border-slate-800">
-            <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
-              <Download className="w-3 h-3" /> Export Activity:
+          {/* Export */}
+          <div className="pt-2.5 flex items-center gap-2 border-t border-slate-200/70 dark:border-slate-800">
+            <span className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+              <Download className="w-3.5 h-3.5" /> Export:
             </span>
-            <button 
+            <button
+              type="button"
               onClick={() => exportActivityData('csv')}
-              className="text-[10px] font-bold px-2 py-0.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded transition-all cursor-pointer"
+              className="text-xs font-medium px-2.5 py-1 bg-white hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-md transition-colors cursor-pointer"
             >
               CSV
             </button>
-            <button 
+            <button
+              type="button"
               onClick={() => exportActivityData('json')}
-              className="text-[10px] font-bold px-2 py-0.5 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded transition-all cursor-pointer"
+              className="text-xs font-medium px-2.5 py-1 bg-white hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-md transition-colors cursor-pointer"
             >
               JSON
             </button>
           </div>
         </div>
 
-        {/* Timeline View */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-white dark:bg-slate-900">
-          <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-3">
-            Timeline History
+        {/* Timeline */}
+        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          <h4 className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            Timeline
           </h4>
 
           {timelineEvents.map((event, index) => (
-            <div key={index} className="relative flex gap-3.5 items-start group">
+            <div key={index} className="relative flex gap-3 items-start">
               {index !== timelineEvents.length - 1 && (
-                <span className="absolute left-[11px] top-6 bottom-[-16px] w-0.5 bg-slate-100 dark:bg-slate-800" />
+                <span className="absolute left-[11px] top-6 bottom-[-16px] w-px bg-slate-200 dark:bg-slate-800" />
               )}
 
-              <div className="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full p-1 z-10 text-slate-500 dark:text-slate-400 group-hover:bg-indigo-50 dark:group-hover:bg-indigo-950/50 group-hover:border-indigo-200 dark:group-hover:border-indigo-800 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-all">
+              <div className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full p-1 z-10 text-slate-500 dark:text-slate-400">
                 <Clock className="w-3.5 h-3.5" />
               </div>
 
-              <div className="flex-1 space-y-1 bg-slate-50/60 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 rounded-xl p-3 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
-                <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-300">
-                  <span className="text-indigo-600 dark:text-indigo-400">
+              <div className="flex-1 space-y-1 bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 rounded-lg p-3">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-slate-800 dark:text-slate-200">
                     {event.title}
                   </span>
-                  <span className="text-slate-400 dark:text-slate-500 font-mono text-[10px]">
+                  <span className="text-slate-400 dark:text-slate-500 text-[11px]">
                     {event.timestamp ? formatDateTime(event.timestamp) : ''}
                   </span>
                 </div>
 
-                <p className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-normal">
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                   {event.details}
                 </p>
 
-                <div className="pt-1.5 flex items-center gap-1 text-[10px] font-semibold text-slate-400 dark:text-slate-500 border-t border-slate-100 dark:border-slate-800 mt-2">
+                <div className="pt-1 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                   <User className="w-3 h-3" />
-                  <span className="truncate max-w-[180px] text-slate-600 dark:text-slate-400">{event.user}</span>
+                  <span className="truncate">{event.user}</span>
                 </div>
               </div>
             </div>

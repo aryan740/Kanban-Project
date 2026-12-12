@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { canAssignTasks, canUpdateTask, useTasks } from '../../Context/TaskContext';
 import { supabase } from '../../lib/supabaseClient';
 import { X, Plus, Trash2, Calendar, UserCheck } from 'lucide-react';
 
-export default function Modal({ mode, taskToEdit, onClose }) {
-  const { state, dispatch, profile, createTask, logTaskAction } = useTasks();
+export default function Modal({ mode, taskToEdit, initialStatus = 'backlog', onClose }) {
+  const { state, dispatch, profile, createTask, logTaskAction, showToast } = useTasks();
   const canAssign = canAssignTasks(profile?.role);
   const canEditTask = mode === 'create' ? canAssign : canUpdateTask(taskToEdit, profile);
   const isEmployee = profile?.role === 'employee';
@@ -15,14 +15,24 @@ export default function Modal({ mode, taskToEdit, onClose }) {
 
   const [title, setTitle] = useState(mode === 'edit' && taskToEdit ? taskToEdit.title : '');
   const [description, setDescription] = useState(mode === 'edit' && taskToEdit ? (taskToEdit.description || '') : '');
-  const [status, setStatus] = useState(mode === 'edit' && taskToEdit ? taskToEdit.status : 'backlog');
+  const [status, setStatus] = useState(mode === 'edit' && taskToEdit ? taskToEdit.status : initialStatus);
   const [priority, setPriority] = useState(mode === 'edit' && taskToEdit ? taskToEdit.priority : 'medium');
   const [assignedTo, setAssignedTo] = useState(initialAssigned);
   const [dueDate, setDueDate] = useState(initialDueDate);
 
-  const [subtasks, setSubtasks] = useState(mode === 'edit' && taskToEdit ? (taskToEdit.subtasks || taskToEdit.subTasks || []) : []);
+  const [subtasks, setSubtasks] = useState(
+    mode === 'edit' && taskToEdit ? (taskToEdit.subtasks || taskToEdit.subTasks || []) : []
+  );
   const [newSubTaskText, setNewSubTaskText] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && !isSubmitting) onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isSubmitting, onClose]);
 
   const handleAddSubTask = () => {
     if (!newSubTaskText.trim() || isWorkerReadOnly) return;
@@ -40,21 +50,35 @@ export default function Modal({ mode, taskToEdit, onClose }) {
     const updatedSubtasks = subtasks.map(sub =>
       sub.id === id ? { ...sub, completed: !sub.completed } : sub
     );
+    const previousSubtasks = subtasks;
     setSubtasks(updatedSubtasks);
 
     if (mode === 'edit' && taskToEdit) {
       const isNowCompleted = targetSub ? !targetSub.completed : false;
-      const logDetails = `Toggled subtask: "${targetSub?.text || 'Subtask'}" (${isNowCompleted ? 'completed' : 'uncompleted'})`;
+      const logDetails = `Toggled subtask "${targetSub?.text || 'Subtask'}" (${isNowCompleted ? 'done' : 'open'})`;
 
       dispatch({
         type: 'EDIT_TASK',
         payload: { ...taskToEdit, subtasks: updatedSubtasks }
       });
 
-      await supabase.from('tasks').update({
-        subtasks: updatedSubtasks,
-        updated_at: new Date().toISOString()
-      }).eq('id', taskToEdit.id);
+      const { error } = await supabase
+        .from('tasks')
+        .update({
+          subtasks: updatedSubtasks,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', taskToEdit.id);
+
+      if (error) {
+        setSubtasks(previousSubtasks);
+        dispatch({
+          type: 'EDIT_TASK',
+          payload: { ...taskToEdit, subtasks: previousSubtasks }
+        });
+        showToast(`Couldn't update checklist: ${error.message}`, 'error');
+        return;
+      }
 
       if (logTaskAction) {
         await logTaskAction(taskToEdit.id, 'CHECKLIST_UPDATE', logDetails);
@@ -70,18 +94,21 @@ export default function Modal({ mode, taskToEdit, onClose }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!canEditTask || isSubmitting) return;
-    if (!title.trim()) return alert('Issue Title is strictly mandated for operations.');
+    if (!title.trim()) {
+      showToast('Please enter a task title.', 'error');
+      return;
+    }
 
     setIsSubmitting(true);
 
     try {
       if (mode === 'create') {
         if (!canAssign) {
-          alert('RBAC Violation: Only Admins and Managers can create tasks.');
+          showToast('Only admins and managers can create tasks.', 'error');
           return;
         }
 
-        const taskPayload = {
+        const res = await createTask({
           title: title.trim(),
           description: description.trim(),
           status,
@@ -89,25 +116,21 @@ export default function Modal({ mode, taskToEdit, onClose }) {
           assignedTo: assignedTo || null,
           dueDate: dueDate || null,
           subtasks
-        };
-
-        const res = await createTask(taskPayload);
+        });
         if (!res.success) return;
       } else if (mode === 'edit' && taskToEdit) {
         const updatePayload = {
           subtasks,
+          status,
           updated_at: new Date().toISOString()
         };
 
         if (!isWorkerReadOnly) {
           updatePayload.title = title.trim();
           updatePayload.description = description.trim();
-          updatePayload.status = status;
           updatePayload.priority = priority;
           updatePayload.assigned_to = assignedTo || null;
           updatePayload.due_date = dueDate || null;
-        } else {
-          updatePayload.status = status;
         }
 
         const { error } = await supabase
@@ -116,8 +139,7 @@ export default function Modal({ mode, taskToEdit, onClose }) {
           .eq('id', taskToEdit.id);
 
         if (error) {
-          console.error('Task mutation failed:', error.message);
-          alert(`Update failed: ${error.message}`);
+          showToast(`Couldn't save task: ${error.message}`, 'error');
           return;
         }
 
@@ -132,8 +154,13 @@ export default function Modal({ mode, taskToEdit, onClose }) {
         });
 
         if (logTaskAction) {
-          await logTaskAction(taskToEdit.id, 'TASK_EDITED', `Updated task details for "${title}"`);
+          const actionDetail = isWorkerReadOnly
+            ? `Updated progress on "${taskToEdit.title}"`
+            : `Updated "${title.trim()}"`;
+          await logTaskAction(taskToEdit.id, 'TASK_EDITED', actionDetail);
         }
+
+        showToast(isWorkerReadOnly ? 'Progress saved' : 'Task updated', 'success');
       }
 
       onClose();
@@ -143,162 +170,215 @@ export default function Modal({ mode, taskToEdit, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fade-in select-none">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-[22px] shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto flex flex-col transition-all">
-        
-        {/* Modal Window Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-700 sticky top-0 bg-white dark:bg-slate-900 z-10">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-            {mode === 'create' ? 'Create Task' : (isWorkerReadOnly ? 'Task Progress & Checklist' : 'Edit Task')}
+    <div
+      className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/70 backdrop-blur-xs flex items-center justify-center z-50 p-4"
+      onClick={() => { if (!isSubmitting) onClose(); }}
+    >
+      <div
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800 sticky top-0 bg-white dark:bg-slate-900 z-10">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+            {mode === 'create' ? 'New Task' : (isWorkerReadOnly ? 'Task Details & Checklist' : 'Edit Task')}
           </h2>
-          <button onClick={onClose} className="p-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 border border-transparent hover:border-slate-100 dark:hover:border-slate-700 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors cursor-pointer">
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
+            aria-label="Close modal"
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Dynamic Interactive Input Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 flex-1">
+        {/* Form */}
+        <form onSubmit={handleSubmit} className="p-5 space-y-4 flex-1">
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5 px-0.5">Issue Title *</label>
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              Title <span className="text-rose-500">*</span>
+            </label>
             <input
               type="text"
-              placeholder="e.g., Fix session expiration validation schema"
+              placeholder="e.g. Fix session expiration handling"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3 py-2.5 bg-slate-50/50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-medium focus:border-indigo-600 focus:outline-none text-slate-800 dark:text-white transition-all placeholder:text-slate-300 dark:placeholder:text-slate-700"
+              className="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 focus:outline-none text-slate-900 dark:text-white placeholder:text-slate-400 disabled:bg-slate-50 dark:disabled:bg-slate-900/50 disabled:text-slate-500"
               required
               disabled={isWorkerReadOnly || isSubmitting}
             />
           </div>
 
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5 px-0.5">Detailed Description</label>
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              Description
+            </label>
             <textarea
-              rows="2"
-              placeholder="Provide operational details for this task..."
+              rows="3"
+              placeholder="Add context, links, or acceptance criteria..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-3 py-2.5 bg-slate-50/50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-medium focus:border-indigo-600 focus:outline-none text-slate-800 dark:text-white resize-none transition-all placeholder:text-slate-300 dark:placeholder:text-slate-700"
+              className="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 focus:outline-none text-slate-900 dark:text-white resize-none placeholder:text-slate-400 disabled:bg-slate-50 dark:disabled:bg-slate-900/50 disabled:text-slate-500"
               disabled={isWorkerReadOnly || isSubmitting}
             />
           </div>
 
-          {/* Grid Selection Layers for Priority & Status */}
-          <div className="grid grid-cols-2 gap-4">
+          {/* Status & Priority */}
+          <div className="grid grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5 px-0.5">Workflow Status</label>
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Status
+              </label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
                 disabled={isSubmitting}
-                className="w-full px-3 py-2.5 bg-slate-50/50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 focus:border-indigo-600 focus:outline-none cursor-pointer transition-all"
+                className="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-800 dark:text-slate-200 focus:border-indigo-500 focus:outline-none cursor-pointer"
               >
                 <option value="backlog">Backlog</option>
                 <option value="todo">To Do</option>
                 <option value="in_progress">In Progress</option>
-                <option value="review">QA / Review</option>
+                <option value="review">Review</option>
                 <option value="done">Done</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5 px-0.5">Severity / Priority</label>
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Priority
+              </label>
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value)}
-                className="w-full px-3 py-2.5 bg-slate-50/50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 focus:border-indigo-600 focus:outline-none cursor-pointer transition-all"
+                className="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-800 dark:text-slate-200 focus:border-indigo-500 focus:outline-none cursor-pointer disabled:bg-slate-50 dark:disabled:bg-slate-900/50 disabled:cursor-default"
                 disabled={isWorkerReadOnly || isSubmitting}
               >
-                <option value="low">Low Severity</option>
-                <option value="medium">Medium Severity</option>
-                <option value="high">High Severity</option>
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
               </select>
             </div>
           </div>
 
-          {/* Assignee and Due Date Mapping */}
-          {canAssign && (
-            <div className="grid grid-cols-2 gap-4 border-t border-slate-100/80 dark:border-slate-800/80 pt-4">
-              <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5 px-0.5 flex items-center gap-1">
-                  <UserCheck className="w-3 h-3 text-indigo-500" /> Assign Resource
-                </label>
+          {/* Assignee & Due Date */}
+          <div className="grid grid-cols-2 gap-3.5 pt-1">
+            <div>
+              <label className="flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <UserCheck className="w-3.5 h-3.5 text-slate-400" />
+                Assignee
+              </label>
+              {canAssign ? (
                 <select
                   value={assignedTo}
                   onChange={(e) => setAssignedTo(e.target.value)}
                   disabled={isWorkerReadOnly || isSubmitting}
-                  className="w-full px-3 py-2.5 bg-slate-50/50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 focus:border-indigo-600 focus:outline-none cursor-pointer transition-all"
+                  className="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-800 dark:text-slate-200 focus:border-indigo-500 focus:outline-none cursor-pointer"
                 >
                   <option value="">Unassigned</option>
                   {state.orgMembers?.map(member => (
                     <option key={member.id} value={member.username}>
-                      @{member.username} ({member.role})
+                      {member.username} ({member.role})
                     </option>
                   ))}
                 </select>
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5 px-0.5 flex items-center gap-1">
-                  <Calendar className="w-3 h-3 text-indigo-500" /> Timeline Deadline
-                </label>
+              ) : (
                 <input
-                  type="date"
-                  value={dueDate}
-                  onChange={(e) => setDueDate(e.target.value)}
-                  disabled={isWorkerReadOnly || isSubmitting}
-                  className="w-full px-3 py-2.5 bg-slate-50/50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 focus:border-indigo-600 focus:outline-none cursor-pointer transition-all"
+                  type="text"
+                  value={assignedTo || 'Unassigned'}
+                  disabled
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-500 dark:text-slate-400"
                 />
-              </div>
+              )}
             </div>
-          )}
 
-          {/* Checklist Engine Block */}
-          <div className="border-t border-slate-100/80 dark:border-slate-800/80 pt-4 space-y-2">
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-0.5">Task Checklist</label>
+            <div>
+              <label className="flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                Due date
+              </label>
+              <input
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                disabled={isWorkerReadOnly || !canAssign || isSubmitting}
+                className="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-800 dark:text-slate-200 focus:border-indigo-500 focus:outline-none disabled:bg-slate-50 dark:disabled:bg-slate-900/50 disabled:text-slate-500"
+              />
+            </div>
+          </div>
+
+          {/* Checklist */}
+          <div className="border-t border-slate-100 dark:border-slate-800 pt-4 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                Checklist
+              </label>
+              {subtasks.length > 0 && (
+                <span className="text-xs text-slate-400 tabular-nums">
+                  {subtasks.filter(s => s.completed).length}/{subtasks.length} completed
+                </span>
+              )}
+            </div>
 
             {!isWorkerReadOnly && (
               <div className="flex gap-2">
                 <input
                   type="text"
-                  placeholder="Add checklist sub-task item..."
+                  placeholder="Add a subtask..."
                   value={newSubTaskText}
                   onChange={(e) => setNewSubTaskText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddSubTask();
+                    }
+                  }}
                   disabled={isSubmitting}
-                  className="flex-1 px-3 py-2 bg-slate-50/50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-medium focus:border-indigo-600 focus:outline-none text-slate-800 dark:text-white transition-all placeholder:text-slate-300 dark:placeholder:text-slate-700"
+                  className="flex-1 px-3 py-1.5 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-xs focus:border-indigo-500 focus:outline-none text-slate-900 dark:text-white placeholder:text-slate-400"
                 />
                 <button
                   type="button"
                   onClick={handleAddSubTask}
-                  disabled={isSubmitting}
-                  className="bg-slate-950 dark:bg-indigo-600 text-white px-3 rounded-xl hover:bg-slate-800 dark:hover:bg-indigo-700 transition-all shadow-sm flex items-center justify-center cursor-pointer disabled:opacity-50"
+                  disabled={isSubmitting || !newSubTaskText.trim()}
+                  className="bg-slate-900 dark:bg-indigo-600 text-white px-3 py-1.5 rounded-lg hover:bg-slate-800 dark:hover:bg-indigo-700 transition-colors flex items-center justify-center cursor-pointer disabled:opacity-40"
+                  aria-label="Add subtask"
                 >
                   <Plus className="w-4 h-4" />
                 </button>
               </div>
             )}
 
-            <div className="max-h-36 overflow-y-auto space-y-1.5 pt-1 pr-1 scrollbar-thin">
+            <div className="max-h-40 overflow-y-auto space-y-1.5">
               {subtasks.length > 0 ? (
                 subtasks.map(sub => (
-                  <div key={sub.id} className="flex items-center justify-between bg-slate-50/60 dark:bg-slate-950/30 border border-slate-200/50 dark:border-slate-800/60 rounded-xl p-2 group/item transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                    <div className="flex items-center gap-2.5">
+                  <div
+                    key={sub.id}
+                    className="flex items-center justify-between bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 rounded-lg px-3 py-2 group/item"
+                  >
+                    <label className="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
                       <input
                         type="checkbox"
-                        checked={sub.completed || false}
+                        checked={Boolean(sub.completed)}
                         onChange={() => handleToggleSubTask(sub.id)}
                         disabled={isSubmitting}
-                        className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer transition-all"
+                        className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer shrink-0"
                       />
-                      <span className={`text-xs font-semibold text-slate-700 dark:text-slate-300 transition-all ${sub.completed ? 'line-through text-slate-400 dark:text-slate-500' : ''}`}>
+                      <span
+                        className={`text-xs font-medium truncate ${
+                          sub.completed
+                            ? 'line-through text-slate-400 dark:text-slate-500'
+                            : 'text-slate-700 dark:text-slate-200'
+                        }`}
+                      >
                         {sub.text}
                       </span>
-                    </div>
+                    </label>
                     {!isWorkerReadOnly && (
                       <button
                         type="button"
                         onClick={() => handleDeleteSubTask(sub.id)}
-                        className="text-slate-400 hover:text-rose-600 transition-colors opacity-0 group-hover/item:opacity-100 p-0.5 rounded cursor-pointer"
+                        className="text-slate-400 hover:text-rose-600 transition-colors opacity-0 group-hover/item:opacity-100 p-0.5 rounded cursor-pointer ml-2"
+                        aria-label="Remove subtask"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -306,27 +386,29 @@ export default function Modal({ mode, taskToEdit, onClose }) {
                   </div>
                 ))
               ) : (
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 italic py-1">No checklist subtasks added yet.</p>
+                <p className="text-xs text-slate-400 dark:text-slate-500 py-1">
+                  No checklist items yet.
+                </p>
               )}
             </div>
           </div>
 
-          {/* Actions Footer */}
-          <div className="border-t border-slate-100/80 dark:border-slate-800/80 pt-4 flex items-center justify-end gap-2 sticky bottom-0 bg-white dark:bg-slate-900 pb-1">
+          {/* Footer */}
+          <div className="border-t border-slate-100 dark:border-slate-800 pt-4 flex items-center justify-end gap-2 sticky bottom-0 bg-white dark:bg-slate-900">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer disabled:opacity-50"
+              className="px-3.5 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 transition-all shadow-md cursor-pointer disabled:opacity-50"
+              className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700 transition-colors cursor-pointer disabled:opacity-50"
             >
-              {isSubmitting ? 'Processing...' : (mode === 'create' ? 'Create Task' : (isWorkerReadOnly ? 'Save Progress' : 'Save Changes'))}
+              {isSubmitting ? 'Saving...' : (mode === 'create' ? 'Create Task' : (isWorkerReadOnly ? 'Save Progress' : 'Save Changes'))}
             </button>
           </div>
         </form>

@@ -1,13 +1,15 @@
 /* eslint-disable react-refresh/only-export-components */
-import React, { createContext, useCallback, useContext, useEffect, useReducer, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 
 const TaskContext = createContext();
 
 const initialState = {
   tasks: [],
+  recentLogs: [],
   searchQuery: '',
-  filters: { priority: 'all' },
+  filters: { priority: 'all', assignedToMe: false },
   theme: 'system',
   orgMembers: [],
   activePresence: [],
@@ -29,7 +31,7 @@ export function canAssignTasks(role) {
 }
 
 export function canUpdateTask(task, profile) {
-  if (!profile) return false;
+  if (!profile || !task) return false;
   if (canAssignTasks(profile.role)) return true;
   return task.assigned_to === profile.username || task.assignedTo === profile.username;
 }
@@ -65,11 +67,23 @@ function taskReducer(state, action) {
         tasks: state.tasks.filter(task => task.id !== action.payload.id)
       };
 
+    case 'SET_RECENT_LOGS':
+      return { ...state, recentLogs: action.payload };
+
+    case 'ADD_RECENT_LOG': {
+      const exists = state.recentLogs.some(log => log.id === action.payload.id);
+      if (exists) return state;
+      return { ...state, recentLogs: [action.payload, ...state.recentLogs].slice(0, 30) };
+    }
+
     case 'SET_SEARCH_QUERY':
       return { ...state, searchQuery: action.payload };
 
     case 'SET_FILTERS':
       return { ...state, filters: { ...state.filters, ...action.payload } };
+
+    case 'RESET_FILTERS':
+      return { ...state, searchQuery: '', filters: { priority: 'all', assignedToMe: false } };
 
     case 'SET_THEME':
       return { ...state, theme: action.payload };
@@ -83,6 +97,12 @@ function taskReducer(state, action) {
     case 'SET_ORG_NAME':
       return { ...state, orgName: action.payload };
 
+    case 'RESET_WORKSPACE':
+      return {
+        ...initialState,
+        theme: state.theme
+      };
+
     default:
       return state;
   }
@@ -93,92 +113,117 @@ export function TaskProvider({ children }) {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [toasts, setToasts] = useState([]);
+  const signingUpRef = useRef(false);
+
+  const dismissToast = useCallback((id) => {
+    setToasts(prev => prev.filter(t => t.id !== id));
+  }, []);
+
+  const showToast = useCallback((message, type = 'info') => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setToasts(prev => [...prev.slice(-3), { id, message, type }]);
+    setTimeout(() => {
+      setToasts(prev => prev.filter(t => t.id !== id));
+    }, 3600);
+  }, []);
 
   // Theme Initializer
   useEffect(() => {
     const savedTheme = localStorage.getItem('synapse_theme');
-    dispatch({ type: 'SET_THEME', payload: ['light', 'dark', 'system'].includes(savedTheme) ? savedTheme : 'system' });
+    dispatch({
+      type: 'SET_THEME',
+      payload: ['light', 'dark', 'system'].includes(savedTheme) ? savedTheme : 'system'
+    });
   }, []);
 
   useEffect(() => {
     const root = window.document.documentElement;
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const applyTheme = () => root.classList.toggle('dark', state.theme === 'dark' || (state.theme === 'system' && mediaQuery.matches));
+    const applyTheme = () => {
+      root.classList.toggle('dark', state.theme === 'dark' || (state.theme === 'system' && mediaQuery.matches));
+    };
 
     applyTheme();
     mediaQuery.addEventListener('change', applyTheme);
     return () => mediaQuery.removeEventListener('change', applyTheme);
   }, [state.theme]);
 
-  // User Profile Loader with Retry & Fallback
-  const fetchUserProfile = useCallback(async (uid, isRetry = false) => {
-    try {
+  // User Profile Loader with Retry
+  const fetchUserProfile = useCallback(async (uid) => {
+    if (!uid) return null;
+
+    const queryProfile = async () => {
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
         .eq('id', uid)
-        .single();
+        .maybeSingle();
+      return { data, error };
+    };
 
-      if (error) {
-        if (!isRetry) {
-          await new Promise(resolve => setTimeout(resolve, 1500));
-          const { data: retryData, error: retryError } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', uid)
-            .single();
-
-          if (!retryError && retryData) {
-            setProfile(retryData);
-            return retryData;
-          }
+    try {
+      const delays = [0, 700, 1500];
+      for (const delay of delays) {
+        if (delay > 0) {
+          await new Promise(resolve => setTimeout(resolve, delay));
         }
-        throw error;
+        const { data, error } = await queryProfile();
+        if (!error && data) {
+          setProfile(data);
+          return data;
+        }
       }
 
-      if (data) {
-        setProfile(data);
-        return data;
+      // If Auth signup flow is currently inserting the org & profile, let Auth.jsx finish and call refreshProfile
+      if (signingUpRef.current) {
+        return null;
       }
-      throw new Error('No profile data returned');
-    } catch (error) {
-      console.error('Profile metadata extraction failed:', error.message);
 
-      try {
-        const { data: authData } = await supabase.auth.getUser();
-        const authUser = authData?.user;
-        
-        if (authUser) {
-          const fallbackProfile = {
-            id: uid,
-            username: authUser.user_metadata?.display_name || authUser.email?.split('@')[0] || 'User',
-            role: 'employee',
-            org_id: null,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-          };
+      const { data: authData } = await supabase.auth.getUser();
+      const authUser = authData?.user;
+      if (authUser && authUser.id === uid) {
+        const fallbackProfile = {
+          id: uid,
+          username: authUser.user_metadata?.display_name || authUser.email?.split('@')[0] || 'User',
+          role: 'employee',
+          org_id: null,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        };
 
-          const { data: createdProfile, error: createError } = await supabase
-            .from('profiles')
-            .upsert([fallbackProfile])
-            .select()
-            .single();
+        const { data: createdProfile, error: createError } = await supabase
+          .from('profiles')
+          .upsert([fallbackProfile])
+          .select()
+          .maybeSingle();
 
-          if (!createError && createdProfile) {
-            setProfile(createdProfile);
-            return createdProfile;
-          }
-
-          setProfile(fallbackProfile);
-          return fallbackProfile;
+        if (!createError && createdProfile) {
+          setProfile(createdProfile);
+          return createdProfile;
         }
-      } catch (fallbackError) {
-        console.error('Fallback profile generation failed:', fallbackError.message);
+
+        setProfile(fallbackProfile);
+        return fallbackProfile;
       }
 
       setProfile(null);
       return null;
+    } catch (error) {
+      console.error('Failed to load user profile:', error.message);
+      setProfile(null);
+      return null;
     }
+  }, []);
+
+  const refreshProfile = useCallback(async (uidOverride) => {
+    const targetId = uidOverride || user?.id;
+    if (!targetId) return null;
+    return fetchUserProfile(targetId);
+  }, [user, fetchUserProfile]);
+
+  const setSigningUp = useCallback((value) => {
+    signingUpRef.current = Boolean(value);
   }, []);
 
   // Auth Session Setup
@@ -194,7 +239,7 @@ export function TaskProvider({ children }) {
           await fetchUserProfile(session.user.id);
         }
       } catch (error) {
-        console.error('Session hydration failed:', error.message);
+        console.error('Session initialization failed:', error.message);
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -213,9 +258,10 @@ export function TaskProvider({ children }) {
           } else {
             setUser(null);
             setProfile(null);
+            dispatch({ type: 'RESET_WORKSPACE' });
           }
         } catch (err) {
-          console.error('Auth state change error:', err.message);
+          console.error('Auth state update error:', err.message);
         } finally {
           if (isMounted) setLoading(false);
         }
@@ -228,34 +274,41 @@ export function TaskProvider({ children }) {
     };
   }, [fetchUserProfile]);
 
+  const orgId = profile?.org_id || null;
+  const operatorName = profile?.username || user?.email || 'Unknown';
+  const presenceKey = profile?.username || user?.email || 'Unknown User';
+  const profileRole = profile?.role || 'employee';
+
   // Fetch Tasks from Normalized Tasks Table
-  const fetchTasks = useCallback(async (orgId) => {
-    if (!orgId) return;
+  const fetchTasks = useCallback(async (targetOrgId) => {
+    const resolvedOrgId = targetOrgId || orgId;
+    if (!resolvedOrgId) return;
+
     const { data, error } = await supabase
       .from('tasks')
       .select('*')
-      .eq('org_id', orgId)
+      .eq('org_id', resolvedOrgId)
       .or('is_deleted.is.null,is_deleted.eq.false')
       .order('created_at', { ascending: false });
 
     if (!error && data) {
       dispatch({ type: 'SET_TASKS', payload: data });
     } else if (error) {
-      console.error('Tasks fetch failed:', error.message);
+      console.error('Failed to load tasks:', error.message);
     }
-  }, []);
+  }, [orgId]);
 
-  // Sync Organization, Members, Metadata, & Realtime Channels
+  // Sync Organization, Members, Metadata, Logs & Realtime Channels
   useEffect(() => {
-    if (!profile?.org_id) return;
+    if (!orgId) return;
 
-    fetchTasks(profile.org_id);
+    fetchTasks(orgId);
 
     const fetchOrgMembers = async () => {
       const { data } = await supabase
         .from('profiles')
         .select('*')
-        .eq('org_id', profile.org_id);
+        .eq('org_id', orgId);
       if (data) {
         dispatch({ type: 'SET_ORG_MEMBERS', payload: data });
       }
@@ -265,19 +318,31 @@ export function TaskProvider({ children }) {
       const { data, error } = await supabase
         .from('organizations')
         .select('name')
-        .eq('id', profile.org_id)
+        .eq('id', orgId)
         .maybeSingle();
       if (!error && data) {
         dispatch({ type: 'SET_ORG_NAME', payload: data.name || null });
       }
     };
 
+    const fetchRecentLogs = async () => {
+      const { data, error } = await supabase
+        .from('task_logs')
+        .select('*')
+        .eq('org_id', orgId)
+        .order('created_at', { ascending: false })
+        .limit(25);
+      if (!error && data) {
+        dispatch({ type: 'SET_RECENT_LOGS', payload: data });
+      }
+    };
+
     fetchOrgMembers();
     fetchOrganizationMetadata();
+    fetchRecentLogs();
 
-    // Collaborative Realtime Channel for Tasks & Organizations
-    const channel = supabase.channel(`org_realtime_${profile.org_id}`, {
-      config: { presence: { key: profile.username || user?.email || 'Unknown User' } }
+    const channel = supabase.channel(`org_realtime_${orgId}`, {
+      config: { presence: { key: presenceKey } }
     });
 
     channel
@@ -285,7 +350,7 @@ export function TaskProvider({ children }) {
         event: 'INSERT',
         schema: 'public',
         table: 'tasks',
-        filter: `org_id=eq.${profile.org_id}`
+        filter: `org_id=eq.${orgId}`
       }, (payload) => {
         if (payload.new) {
           if (payload.new.is_deleted === true || payload.new.isDeleted === true) {
@@ -299,7 +364,7 @@ export function TaskProvider({ children }) {
         event: 'UPDATE',
         schema: 'public',
         table: 'tasks',
-        filter: `org_id=eq.${profile.org_id}`
+        filter: `org_id=eq.${orgId}`
       }, (payload) => {
         if (payload.new) {
           if (payload.new.is_deleted === true || payload.new.isDeleted === true) {
@@ -313,21 +378,39 @@ export function TaskProvider({ children }) {
         event: 'DELETE',
         schema: 'public',
         table: 'tasks',
-        filter: `org_id=eq.${profile.org_id}`
+        filter: `org_id=eq.${orgId}`
       }, (payload) => {
         if (payload.old) {
           dispatch({ type: 'DELETE_TASK', payload: { id: payload.old.id } });
         }
       })
       .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'task_logs',
+        filter: `org_id=eq.${orgId}`
+      }, (payload) => {
+        if (payload.new) {
+          dispatch({ type: 'ADD_RECENT_LOG', payload: payload.new });
+        }
+      })
+      .on('postgres_changes', {
         event: 'UPDATE',
         schema: 'public',
         table: 'organizations',
-        filter: `id=eq.${profile.org_id}`
+        filter: `id=eq.${orgId}`
       }, (payload) => {
         if (payload.new) {
           dispatch({ type: 'SET_ORG_NAME', payload: payload.new.name || null });
         }
+      })
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'profiles',
+        filter: `org_id=eq.${orgId}`
+      }, () => {
+        fetchOrgMembers();
       })
       .on('presence', { event: 'sync' }, () => {
         const stateData = channel.presenceState();
@@ -339,36 +422,43 @@ export function TaskProvider({ children }) {
       })
       .subscribe(async (status) => {
         if (status === 'SUBSCRIBED') {
-          await channel.track({ online_at: new Date().toISOString(), role: profile.role });
+          await channel.track({ online_at: new Date().toISOString(), role: profileRole });
         }
       });
 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [profile, user?.email, fetchTasks]);
+  }, [orgId, presenceKey, profileRole, fetchTasks]);
 
   // Atomic Audit Log Action Handler
   const logTaskAction = useCallback(async (taskId, action, details) => {
-    if (!profile?.org_id || !taskId) return;
+    if (!orgId || !taskId) return;
     try {
-      await supabase.from('task_logs').insert([{
-        task_id: taskId,
-        org_id: profile.org_id,
-        action,
-        details,
-        operator: profile.username || user?.email || 'Unknown'
-      }]);
+      const { data, error } = await supabase
+        .from('task_logs')
+        .insert([{
+          task_id: taskId,
+          org_id: orgId,
+          action,
+          details,
+          operator: operatorName
+        }])
+        .select()
+        .maybeSingle();
+
+      if (!error && data) {
+        dispatch({ type: 'ADD_RECENT_LOG', payload: data });
+      }
     } catch (err) {
       console.error('Task audit log insert failed:', err.message);
     }
-  }, [profile?.org_id, profile?.username, user?.email]);
+  }, [orgId, operatorName]);
 
-  // Production Action: Atomic Task Status Transition
+  // Task Status Transition
   const updateTaskStatus = async (taskId, nextStatus) => {
-    const previousTasks = state.tasks;
     const taskObj = state.tasks.find(t => t.id === taskId);
-    const oldStatus = taskObj ? (taskObj.status || 'unknown') : 'unknown';
+    const oldStatus = taskObj ? (taskObj.status || 'backlog') : 'backlog';
 
     dispatch({ type: 'UPDATE_TASK_STATUS', payload: { id: taskId, newStatus: nextStatus } });
 
@@ -378,17 +468,20 @@ export function TaskProvider({ children }) {
       .eq('id', taskId);
 
     if (error) {
-      console.error('RBAC / Network failure updating status:', error.message);
-      dispatch({ type: 'SET_TASKS', payload: previousTasks });
-      alert(`Status update failed: ${error.message}`);
+      console.error('Failed to update task status:', error.message);
+      dispatch({ type: 'UPDATE_TASK_STATUS', payload: { id: taskId, newStatus: oldStatus } });
+      showToast(`Couldn't update status: ${error.message}`, 'error');
     } else {
-      await logTaskAction(taskId, 'STATUS_CHANGE', `Moved status from "${oldStatus}" to "${nextStatus}"`);
+      await logTaskAction(taskId, 'STATUS_CHANGE', `Moved from ${oldStatus.replace('_', ' ')} to ${nextStatus.replace('_', ' ')}`);
     }
   };
 
-  // Production Action: Atomic Task Creation
+  // Task Creation
   const createTask = async (taskPayload) => {
-    if (!profile?.org_id) return { success: false, error: 'No active organization found' };
+    if (!orgId) {
+      showToast('No workspace organization selected.', 'error');
+      return { success: false, error: 'No active organization found' };
+    }
 
     const payload = {
       title: taskPayload.title,
@@ -398,7 +491,7 @@ export function TaskProvider({ children }) {
       assigned_to: taskPayload.assignedTo || taskPayload.assigned_to || null,
       due_date: taskPayload.dueDate || taskPayload.due_date || null,
       subtasks: taskPayload.subtasks || [],
-      org_id: profile.org_id,
+      org_id: orgId,
       created_by: user?.id
     };
 
@@ -410,38 +503,42 @@ export function TaskProvider({ children }) {
 
     if (error) {
       console.error('Task insert failed:', error.message);
-      alert(`Could not create task: ${error.message}`);
+      showToast(`Couldn't create task: ${error.message}`, 'error');
       return { success: false, error };
     }
 
     dispatch({ type: 'CREATE_TASK', payload: data });
-    await logTaskAction(data.id, 'TASK_CREATED', `Created task "${data.title}"`);
+    await logTaskAction(data.id, 'TASK_CREATED', `Created "${data.title}"`);
+    showToast('Task created', 'success');
     return { success: true, data };
   };
 
-  // Production Action: Non-blocking Soft Task Deletion
+  // Non-blocking Soft Task Deletion
   const deleteTask = async (taskId) => {
-    // 1. Instant local removal
+    const targetTask = state.tasks.find(t => t.id === taskId);
     dispatch({ type: 'DELETE_TASK', payload: { id: taskId } });
 
     try {
-      // Fire update non-blockingly or concurrently with audit
       const updatePromise = supabase
         .from('tasks')
         .update({ is_deleted: true, updated_at: new Date().toISOString() })
         .eq('id', taskId);
 
-      const logPromise = logTaskAction(taskId, 'TASK_DELETED', 'Soft-deleted task');
+      const logPromise = logTaskAction(
+        taskId,
+        'TASK_DELETED',
+        targetTask?.title ? `Moved "${targetTask.title}" to trash` : 'Moved task to trash'
+      );
 
       const [{ error }] = await Promise.all([updatePromise, logPromise]);
 
       if (error) throw error;
+      showToast('Moved to trash', 'info');
       return { success: true };
     } catch (err) {
-      console.error("Soft delete failed:", err);
-      // Re-fetch to sync clean server state only if failed
-      if (profile?.org_id) fetchTasks(profile.org_id);
-      alert("Could not delete task: " + (err.message || "Network/permission error"));
+      console.error('Soft delete failed:', err);
+      if (orgId) fetchTasks(orgId);
+      showToast(`Couldn't delete task: ${err.message || 'Permission or network error'}`, 'error');
       return { success: false, error: err };
     }
   };
@@ -458,16 +555,58 @@ export function TaskProvider({ children }) {
         updateTaskStatus,
         deleteTask,
         logTaskAction,
-        fetchTasks: () => fetchTasks(profile?.org_id)
+        fetchTasks: () => fetchTasks(orgId),
+        refreshProfile,
+        setSigningUp,
+        showToast
       }}
     >
       {children}
+
+      {/* Toast Stack */}
+      {toasts.length > 0 && (
+        <div
+          className="fixed bottom-4 right-4 z-[70] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"
+          role="status"
+          aria-live="polite"
+        >
+          {toasts.map(t => {
+            const Icon = t.type === 'success' ? CheckCircle2 : t.type === 'error' ? AlertCircle : Info;
+            const tone =
+              t.type === 'success'
+                ? 'border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300'
+                : t.type === 'error'
+                  ? 'border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-300'
+                  : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200';
+
+            return (
+              <div
+                key={t.id}
+                className={`pointer-events-auto flex items-center justify-between gap-3 rounded-lg border bg-white dark:bg-slate-900 px-3.5 py-2.5 shadow-lg text-xs font-medium ${tone}`}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="truncate text-slate-800 dark:text-slate-100">{t.message}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => dismissToast(t.id)}
+                  className="p-0.5 rounded text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                  aria-label="Dismiss notification"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </TaskContext.Provider>
   );
 }
 
 export function useTasks() {
   const context = useContext(TaskContext);
-  if (!context) throw new Error('useTasks must be bundled within a TaskProvider layer.');
+  if (!context) throw new Error('useTasks must be used within a TaskProvider.');
   return context;
 }

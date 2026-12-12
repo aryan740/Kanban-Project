@@ -6,13 +6,11 @@ export default function Analytics() {
   const { state } = useTasks();
   const tasks = Array.isArray(state?.tasks) ? state.tasks : [];
 
-  // Exclude tasks flagged as deleted
-  const activeTasks = tasks.filter(t => !t?.isDeleted);
+  const activeTasks = tasks.filter(t => !t?.is_deleted && !t?.isDeleted);
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  // Metrics Calculation
   const totalTasks = activeTasks.length;
 
   const inProgressTasks = activeTasks.filter(
@@ -53,51 +51,46 @@ export default function Analytics() {
       title: 'Total Issues',
       value: totalTasks,
       icon: <ListTodo className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />,
-      bg: 'bg-indigo-50/60 border-indigo-100 dark:bg-indigo-950/30 dark:border-indigo-900/60',
     },
     {
       title: 'In Progress',
       value: inProgressTasks,
-      icon: <Clock className="w-4 h-4 text-blue-600 dark:text-blue-400" />,
-      bg: 'bg-blue-50/60 border-blue-100 dark:bg-blue-950/30 dark:border-blue-900/60',
+      icon: <Clock className="w-4 h-4 text-sky-600 dark:text-sky-400" />,
     },
     {
       title: 'Completed',
       value: completedTasks,
       icon: <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />,
-      bg: 'bg-emerald-50/60 border-emerald-100 dark:bg-emerald-950/30 dark:border-emerald-900/60',
     },
     {
       title: 'Overdue',
       value: overdueTasks,
-      icon: <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />,
-      bg: 'bg-amber-50/60 border-amber-100 dark:bg-amber-950/30 dark:border-amber-900/60',
+      icon: <AlertTriangle className={`w-4 h-4 ${overdueTasks > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'}`} />,
     },
     {
       title: 'High Severity',
       value: highPriorityTasks,
-      icon: <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400" />,
-      bg: 'bg-rose-50/60 border-rose-100 dark:bg-rose-950/30 dark:border-rose-900/60',
+      icon: <AlertCircle className={`w-4 h-4 ${highPriorityTasks > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400'}`} />,
     },
   ];
 
   return (
-    <div className="px-6 pt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 animate-fade-in select-none">
-      {metricCards.map((card, idx) => (
-        <div 
-          key={idx}
-          className={`p-4 bg-white border ${card.bg} rounded-2xl shadow-sm transition-all duration-300 hover:shadow-md flex flex-col justify-between dark:bg-slate-900 dark:hover:bg-slate-800`}
+    <div className="px-4 sm:px-6 pt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      {metricCards.map((card) => (
+        <div
+          key={card.title}
+          className="px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl flex items-center justify-between gap-3"
         >
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              {card.title}
-            </span>
-            {card.icon}
-          </div>
           <div>
-            <h3 className="text-xl font-black text-slate-700 tracking-tight leading-none dark:text-slate-200">
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              {card.title}
+            </p>
+            <p className="text-xl font-semibold text-slate-700 dark:text-slate-200 tabular-nums mt-0.5">
               {card.value}
-            </h3>
+            </p>
+          </div>
+          <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-100 dark:border-slate-700/60">
+            {card.icon}
           </div>
         </div>
       ))}
