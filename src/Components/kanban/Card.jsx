@@ -4,18 +4,18 @@ import { Calendar, CheckSquare, Edit3, Trash2, History, User } from 'lucide-reac
 
 const PRIORITY_STYLES = {
   high: {
-    pill: 'bg-rose-50 text-rose-700 border-rose-200/80 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900/60',
+    text: 'text-rose-600 dark:text-rose-400',
     dot: 'bg-rose-500',
     label: 'High'
   },
   medium: {
-    pill: 'bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/60',
+    text: 'text-amber-600 dark:text-amber-400',
     dot: 'bg-amber-500',
     label: 'Medium'
   },
   low: {
-    pill: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
-    dot: 'bg-slate-400',
+    text: 'text-zinc-500 dark:text-zinc-400',
+    dot: 'bg-zinc-400',
     label: 'Low'
   }
 };
@@ -71,17 +71,17 @@ export default function Card({ task, onOpenModal, onOpenAudit, isSearchActive = 
       draggable={canUpdate}
       onDragStart={handleDragStart}
       onClick={() => { if (canUpdate) onOpenModal(task); }}
-      className={`group relative rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-sm select-none ${
+      className={`group relative rounded-lg border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 shadow-2xs hover:border-zinc-300 dark:hover:border-zinc-700 select-none ${
         isSearchActive
           ? isSearchMatch
-            ? 'ring-2 ring-indigo-500/30'
+            ? 'ring-2 ring-blue-500/30'
             : 'opacity-25 pointer-events-none'
           : ''
       } ${canUpdate ? 'cursor-pointer' : 'cursor-default opacity-80'}`}
     >
       {/* Top Row: Priority + Quick Actions */}
-      <div className="flex items-center justify-between gap-2 mb-2">
-        <span className={`inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-md border ${priorityTheme.pill}`}>
+      <div className="flex items-center justify-between gap-2 mb-1.5">
+        <span className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${priorityTheme.text}`}>
           <span className={`w-1.5 h-1.5 rounded-full ${priorityTheme.dot}`} />
           {priorityTheme.label}
         </span>
@@ -100,7 +100,7 @@ export default function Card({ task, onOpenModal, onOpenAudit, isSearchActive = 
               e.stopPropagation();
               onOpenAudit(task);
             }}
-            className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-md cursor-pointer"
+            className="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 rounded cursor-pointer"
             title="View task activity"
             aria-label="View task activity"
           >
@@ -116,7 +116,7 @@ export default function Card({ task, onOpenModal, onOpenAudit, isSearchActive = 
                 e.stopPropagation();
                 onOpenModal(task);
               }}
-              className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-md cursor-pointer"
+              className="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 rounded cursor-pointer"
               title={canDelete ? 'Edit task' : 'Update progress'}
               aria-label={canDelete ? 'Edit task' : 'Update progress'}
             >
@@ -135,7 +135,7 @@ export default function Card({ task, onOpenModal, onOpenAudit, isSearchActive = 
                 console.log('Delete clicked for task:', task.id);
                 deleteTask(task.id);
               }}
-              className="p-1.5 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md cursor-pointer"
+              className="p-1 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 rounded cursor-pointer"
               title="Move to trash"
               aria-label="Move task to trash"
             >
@@ -146,20 +146,20 @@ export default function Card({ task, onOpenModal, onOpenAudit, isSearchActive = 
       </div>
 
       {/* Title & Description */}
-      <h4 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100 leading-snug line-clamp-2">
+      <h4 className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100 leading-snug line-clamp-2">
         {task.title}
       </h4>
 
       {task.description && (
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
+        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400 line-clamp-2 leading-relaxed">
           {task.description}
         </p>
       )}
 
       {/* Checklist Progress */}
       {subtasks.length > 0 && (
-        <div className="mt-2.5 space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+        <div className="mt-2.5 space-y-1">
+          <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400">
             <span className="inline-flex items-center gap-1 font-medium">
               <CheckSquare className="w-3 h-3" />
               Checklist
@@ -168,10 +168,10 @@ export default function Card({ task, onOpenModal, onOpenAudit, isSearchActive = 
               {completedSubtasks}/{subtasks.length}
             </span>
           </div>
-          <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div className="w-full h-1 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
             <div
               className={`h-full rounded-full transition-[width] duration-300 ${
-                completedSubtasks === subtasks.length ? 'bg-emerald-500' : 'bg-indigo-600 dark:bg-indigo-500'
+                completedSubtasks === subtasks.length ? 'bg-emerald-600' : 'bg-blue-600 dark:bg-blue-500'
               }`}
               style={{ width: `${subtaskPercent}%` }}
             />
@@ -181,7 +181,7 @@ export default function Card({ task, onOpenModal, onOpenAudit, isSearchActive = 
 
       {/* Footer: Due Date & Assignee */}
       {(dueDateObj || assignedUser) && (
-        <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-[11px]">
+        <div className="mt-2.5 pt-2 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between gap-2 text-[11px]">
           {dueDateObj ? (
             <span
               className={`inline-flex items-center gap-1 font-medium ${
@@ -189,7 +189,7 @@ export default function Card({ task, onOpenModal, onOpenAudit, isSearchActive = 
                   ? 'text-rose-600 dark:text-rose-400'
                   : isDueToday
                     ? 'text-amber-600 dark:text-amber-400'
-                    : 'text-slate-500 dark:text-slate-400'
+                    : 'text-zinc-500 dark:text-zinc-400'
               }`}
             >
               <Calendar className="w-3 h-3 shrink-0" />
@@ -202,10 +202,10 @@ export default function Card({ task, onOpenModal, onOpenAudit, isSearchActive = 
 
           {assignedUser && (
             <span
-              className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-slate-600 dark:text-slate-300 font-medium max-w-[130px]"
+              className="inline-flex items-center gap-1 rounded bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 text-zinc-600 dark:text-zinc-300 font-medium max-w-[130px]"
               title={`Assigned to ${assignedUser}`}
             >
-              <User className="w-3 h-3 text-slate-400 shrink-0" />
+              <User className="w-3 h-3 text-zinc-400 shrink-0" />
               <span className="truncate">{assignedUser}</span>
             </span>
           )}

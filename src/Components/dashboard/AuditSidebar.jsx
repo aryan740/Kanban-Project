@@ -96,16 +96,16 @@ export default function AuditSidebar({ task, onClose }) {
   const getStatusBadgeStyle = (statusStr) => {
     const s = String(statusStr || '').toLowerCase();
     if (s === 'done') return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800';
-    if (s === 'in_progress' || s === 'in-progress') return 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800';
-    if (s === 'todo') return 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800';
-    return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+    if (s === 'in_progress' || s === 'in-progress') return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800';
+    if (s === 'todo') return 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800';
+    return 'bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700';
   };
 
   const getPriorityBadgeStyle = (priorityStr) => {
     const p = String(priorityStr || '').toLowerCase();
     if (p === 'high') return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800';
     if (p === 'medium') return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800';
-    return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+    return 'bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700';
   };
 
   const getTimelineEvents = () => {
@@ -211,24 +211,24 @@ export default function AuditSidebar({ task, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex justify-end"
+      className="fixed inset-0 bg-black/45 backdrop-blur-xs z-50 flex justify-end"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-xl h-full flex flex-col"
+        className="w-full max-w-md bg-white dark:bg-zinc-900 border-l border-zinc-200 dark:border-zinc-800 shadow-xl h-full flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 rounded-lg">
+            <div className="p-2 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 rounded-md">
               <Activity className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                 Task Activity & Details
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 Timeline and metadata
               </p>
             </div>
@@ -236,7 +236,7 @@ export default function AuditSidebar({ task, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg transition-colors cursor-pointer"
+            className="p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 rounded-md cursor-pointer"
             aria-label="Close activity sidebar"
           >
             <X className="w-4 h-4" />
@@ -244,13 +244,13 @@ export default function AuditSidebar({ task, onClose }) {
         </div>
 
         {/* Task Details Summary */}
-        <div className="p-5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/60 space-y-3">
+        <div className="p-5 border-b border-zinc-100 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-950/40 space-y-3">
           <div>
-            <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 leading-snug">
+            <h4 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 leading-snug">
               {task.title || 'Untitled Task'}
             </h4>
             {task.description && (
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 line-clamp-3 leading-relaxed">
+              <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1 line-clamp-3 leading-relaxed">
                 {task.description}
               </p>
             )}
@@ -258,46 +258,46 @@ export default function AuditSidebar({ task, onClose }) {
 
           <div className="grid grid-cols-2 gap-2.5 pt-1">
             <div className="flex items-center gap-2 text-xs">
-              <span className="text-slate-500 dark:text-slate-400">Status:</span>
-              <span className={`text-[11px] font-medium px-2 py-0.5 rounded-md border ${getStatusBadgeStyle(task.status)}`}>
+              <span className="text-zinc-500 dark:text-zinc-400">Status:</span>
+              <span className={`text-[11px] font-medium px-2 py-0.5 rounded border ${getStatusBadgeStyle(task.status)}`}>
                 {formatStatus(task.status)}
               </span>
             </div>
 
             <div className="flex items-center gap-2 text-xs">
-              <span className="text-slate-500 dark:text-slate-400">Priority:</span>
-              <span className={`text-[11px] font-medium px-2 py-0.5 rounded-md border ${getPriorityBadgeStyle(task.priority)}`}>
+              <span className="text-zinc-500 dark:text-zinc-400">Priority:</span>
+              <span className={`text-[11px] font-medium px-2 py-0.5 rounded border ${getPriorityBadgeStyle(task.priority)}`}>
                 {formatPriority(task.priority)}
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
-              <UserCheck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <div className="flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-300">
+              <UserCheck className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
               <span className="truncate">{assignedUser}</span>
             </div>
 
-            <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
-              <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <div className="flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-300">
+              <Calendar className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
               <span>{dueDateDisplay}</span>
             </div>
           </div>
 
           {/* Export */}
-          <div className="pt-2.5 flex items-center gap-2 border-t border-slate-200/70 dark:border-slate-800">
-            <span className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+          <div className="pt-2.5 flex items-center gap-2 border-t border-zinc-200/70 dark:border-zinc-800">
+            <span className="text-xs text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
               <Download className="w-3.5 h-3.5" /> Export:
             </span>
             <button
               type="button"
               onClick={() => exportActivityData('csv')}
-              className="text-xs font-medium px-2.5 py-1 bg-white hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-md transition-colors cursor-pointer"
+              className="text-xs font-medium px-2.5 py-1 bg-white hover:bg-zinc-50 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 rounded-md cursor-pointer"
             >
               CSV
             </button>
             <button
               type="button"
               onClick={() => exportActivityData('json')}
-              className="text-xs font-medium px-2.5 py-1 bg-white hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-md transition-colors cursor-pointer"
+              className="text-xs font-medium px-2.5 py-1 bg-white hover:bg-zinc-50 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 rounded-md cursor-pointer"
             >
               JSON
             </button>
@@ -306,35 +306,35 @@ export default function AuditSidebar({ task, onClose }) {
 
         {/* Timeline */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
-          <h4 className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <h4 className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
             Timeline
           </h4>
 
           {timelineEvents.map((event, index) => (
             <div key={index} className="relative flex gap-3 items-start">
               {index !== timelineEvents.length - 1 && (
-                <span className="absolute left-[11px] top-6 bottom-[-16px] w-px bg-slate-200 dark:bg-slate-800" />
+                <span className="absolute left-[11px] top-6 bottom-[-16px] w-px bg-zinc-200 dark:bg-zinc-800" />
               )}
 
-              <div className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full p-1 z-10 text-slate-500 dark:text-slate-400">
+              <div className="bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-full p-1 z-10 text-zinc-500 dark:text-zinc-400">
                 <Clock className="w-3.5 h-3.5" />
               </div>
 
-              <div className="flex-1 space-y-1 bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 rounded-lg p-3">
+              <div className="flex-1 space-y-1 bg-zinc-50/70 dark:bg-zinc-800/40 border border-zinc-200/70 dark:border-zinc-800 rounded-md p-3">
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">
+                  <span className="font-semibold text-zinc-800 dark:text-zinc-200">
                     {event.title}
                   </span>
-                  <span className="text-slate-400 dark:text-slate-500 text-[11px]">
+                  <span className="text-zinc-400 dark:text-zinc-500 text-[11px]">
                     {event.timestamp ? formatDateTime(event.timestamp) : ''}
                   </span>
                 </div>
 
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
                   {event.details}
                 </p>
 
-                <div className="pt-1 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                <div className="pt-1 flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
                   <User className="w-3 h-3" />
                   <span className="truncate">{event.user}</span>
                 </div>

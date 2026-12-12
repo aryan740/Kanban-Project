@@ -137,24 +137,24 @@ export default function GlobalLogCenter({ isOpen, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
-        className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-2xl w-full max-h-[80vh] flex flex-col dark:bg-slate-900 dark:border-slate-700 overflow-hidden"
+        className="bg-white border border-zinc-200 rounded-lg shadow-xl max-w-2xl w-full max-h-[80vh] flex flex-col dark:bg-zinc-900 dark:border-zinc-800 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between dark:border-slate-800">
+        <div className="px-5 py-3.5 border-b border-zinc-100 flex items-center justify-between dark:border-zinc-800">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 rounded-lg">
+            <div className="p-2 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 rounded-md">
               <History className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                 Workspace Activity & Trash
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 Restore deleted tasks or inspect recent changes
               </p>
             </div>
@@ -162,7 +162,7 @@ export default function GlobalLogCenter({ isOpen, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 hover:bg-slate-100 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors"
+            className="p-1.5 hover:bg-zinc-100 text-zinc-400 hover:text-zinc-600 rounded-md cursor-pointer dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
@@ -170,14 +170,14 @@ export default function GlobalLogCenter({ isOpen, onClose }) {
         </div>
 
         {/* Tabs */}
-        <div className="flex border-b border-slate-100 dark:border-slate-800 px-5">
+        <div className="flex border-b border-zinc-100 dark:border-zinc-800 px-5">
           <button
             type="button"
             onClick={() => setActiveTab('deleted')}
-            className={`px-3 py-2.5 text-xs font-medium transition-colors border-b-2 cursor-pointer ${
+            className={`px-3 py-2.5 text-xs font-medium border-b-2 cursor-pointer ${
               activeTab === 'deleted'
-                ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400'
-                : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+                ? 'border-blue-600 text-blue-600 dark:text-blue-400 dark:border-blue-400'
+                : 'border-transparent text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'
             }`}
           >
             Deleted Tasks ({deletedTasks.length})
@@ -185,10 +185,10 @@ export default function GlobalLogCenter({ isOpen, onClose }) {
           <button
             type="button"
             onClick={() => setActiveTab('recent')}
-            className={`px-3 py-2.5 text-xs font-medium transition-colors border-b-2 cursor-pointer ${
+            className={`px-3 py-2.5 text-xs font-medium border-b-2 cursor-pointer ${
               activeTab === 'recent'
-                ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400'
-                : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+                ? 'border-blue-600 text-blue-600 dark:text-blue-400 dark:border-blue-400'
+                : 'border-transparent text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'
             }`}
           >
             Recent Changes ({recentTasks.length})
@@ -199,19 +199,19 @@ export default function GlobalLogCenter({ isOpen, onClose }) {
         <div className="p-5 flex-1 overflow-y-auto space-y-2.5">
           {activeTab === 'deleted' && (
             loadingDeleted ? (
-              <div className="h-44 flex flex-col items-center justify-center gap-2 text-xs text-slate-400">
-                <div className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+              <div className="h-44 flex flex-col items-center justify-center gap-2 text-xs text-zinc-400">
+                <div className="w-5 h-5 border-2 border-zinc-400 border-t-zinc-900 dark:border-zinc-700 dark:border-t-zinc-100 rounded-full animate-spin" />
                 <span>Loading trash...</span>
               </div>
             ) : deletedTasks.length > 0 ? (
               deletedTasks.map(task => (
                 <div
                   key={task.id}
-                  className="border border-slate-200 bg-slate-50/60 p-3.5 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 dark:border-slate-800 dark:bg-slate-800/40"
+                  className="border border-zinc-200 bg-zinc-50/70 p-3.5 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 dark:border-zinc-800 dark:bg-zinc-950/40"
                 >
                   <div className="space-y-1 max-w-md">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h4 className="text-xs font-semibold text-slate-700 line-through decoration-slate-400 dark:text-slate-200">
+                      <h4 className="text-xs font-semibold text-zinc-700 line-through decoration-zinc-400 dark:text-zinc-200">
                         {task.title || 'Untitled Task'}
                       </h4>
                       <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
@@ -219,12 +219,12 @@ export default function GlobalLogCenter({ isOpen, onClose }) {
                       </span>
                     </div>
                     {task.description && (
-                      <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400 line-clamp-1">
                         {task.description}
                       </p>
                     )}
-                    <p className="text-[11px] text-slate-400 dark:text-slate-500">
-                      Assignee: <span className="text-slate-600 dark:text-slate-300">{task.assigned_to || task.assignedTo || 'Unassigned'}</span>
+                    <p className="text-[11px] text-zinc-400 dark:text-zinc-500">
+                      Assignee: <span className="text-zinc-600 dark:text-zinc-300">{task.assigned_to || task.assignedTo || 'Unassigned'}</span>
                     </p>
                   </div>
 
@@ -233,7 +233,7 @@ export default function GlobalLogCenter({ isOpen, onClose }) {
                       <button
                         type="button"
                         onClick={() => handleRestore(task)}
-                        className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+                        className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer"
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
                         <span>Restore Task</span>
@@ -244,14 +244,14 @@ export default function GlobalLogCenter({ isOpen, onClose }) {
                           <button
                             type="button"
                             onClick={() => handlePermanentDelete(task.id)}
-                            className="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer"
+                            className="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1.5 rounded-md text-xs font-medium cursor-pointer"
                           >
                             Confirm
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="bg-slate-200 hover:bg-slate-300 text-slate-700 dark:bg-slate-700 dark:text-slate-200 px-2 py-1.5 rounded-lg text-xs font-medium cursor-pointer"
+                            className="bg-zinc-200 hover:bg-zinc-300 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 px-2 py-1.5 rounded-md text-xs font-medium cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -260,7 +260,7 @@ export default function GlobalLogCenter({ isOpen, onClose }) {
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(task.id)}
-                          className="flex items-center gap-1.5 bg-white hover:bg-rose-50 text-rose-600 dark:bg-slate-900 dark:hover:bg-rose-950/50 dark:text-rose-400 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+                          className="flex items-center gap-1.5 bg-white hover:bg-rose-50 text-rose-600 dark:bg-zinc-900 dark:hover:bg-rose-950/50 dark:text-rose-400 border border-zinc-200 dark:border-zinc-700 px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>Permanently Delete</span>
@@ -271,9 +271,9 @@ export default function GlobalLogCenter({ isOpen, onClose }) {
                 </div>
               ))
             ) : (
-              <div className="h-44 border border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center text-slate-400 text-xs gap-2 dark:border-slate-800">
-                <CheckCircle2 className="w-6 h-6 text-slate-300 dark:text-slate-600" />
-                <span className="font-medium text-slate-500 dark:text-slate-400">
+              <div className="h-44 border border-dashed border-zinc-200 rounded-lg flex flex-col items-center justify-center text-zinc-400 text-xs gap-2 dark:border-zinc-800">
+                <CheckCircle2 className="w-6 h-6 text-zinc-300 dark:text-zinc-600" />
+                <span className="font-medium text-zinc-500 dark:text-zinc-400">
                   No deleted tasks found. Everything is active.
                 </span>
               </div>
@@ -285,29 +285,29 @@ export default function GlobalLogCenter({ isOpen, onClose }) {
               recentTasks.map(task => (
                 <div
                   key={task.id}
-                  className="border border-slate-200/80 bg-white p-3 rounded-xl flex items-center justify-between gap-4 dark:border-slate-800 dark:bg-slate-800/40"
+                  className="border border-zinc-200/80 bg-white p-3 rounded-lg flex items-center justify-between gap-4 dark:border-zinc-800 dark:bg-zinc-950/40"
                 >
                   <div className="space-y-0.5 max-w-md">
-                    <h4 className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                    <h4 className="text-xs font-semibold text-zinc-800 dark:text-zinc-100">
                       {task.title || 'Untitled Task'}
                     </h4>
-                    <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                      <span>Status: <strong className="font-medium text-slate-700 dark:text-slate-300">{formatStatus(task.status)}</strong></span>
+                    <div className="flex items-center gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+                      <span>Status: <strong className="font-medium text-zinc-700 dark:text-zinc-300">{formatStatus(task.status)}</strong></span>
                       <span>·</span>
-                      <span>Assignee: <strong className="font-medium text-slate-700 dark:text-slate-300">{task.assigned_to || task.assignedTo || 'Unassigned'}</strong></span>
+                      <span>Assignee: <strong className="font-medium text-zinc-700 dark:text-zinc-300">{task.assigned_to || task.assignedTo || 'Unassigned'}</strong></span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 text-[11px] text-slate-400 dark:text-slate-500 whitespace-nowrap">
+                  <div className="flex items-center gap-1.5 text-[11px] text-zinc-400 dark:text-zinc-500 whitespace-nowrap">
                     <Clock className="w-3 h-3" />
                     <span>{formatDateTime(task.updated_at || task.updatedAt || task.created_at || task.createdAt)}</span>
                   </div>
                 </div>
               ))
             ) : (
-              <div className="h-44 border border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center text-slate-400 text-xs gap-2 dark:border-slate-800">
-                <Clock className="w-6 h-6 text-slate-300 dark:text-slate-600" />
-                <span className="font-medium text-slate-500 dark:text-slate-400">
+              <div className="h-44 border border-dashed border-zinc-200 rounded-lg flex flex-col items-center justify-center text-zinc-400 text-xs gap-2 dark:border-zinc-800">
+                <Clock className="w-6 h-6 text-zinc-300 dark:text-zinc-600" />
+                <span className="font-medium text-zinc-500 dark:text-zinc-400">
                   No recent changes yet.
                 </span>
               </div>

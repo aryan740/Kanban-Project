@@ -591,21 +591,21 @@ export function TaskProvider({ children }) {
                 ? 'border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300'
                 : t.type === 'error'
                   ? 'border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-300'
-                  : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200';
+                  : 'border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200';
 
             return (
               <div
                 key={t.id}
-                className={`pointer-events-auto flex items-center justify-between gap-3 rounded-lg border bg-white dark:bg-slate-900 px-3.5 py-2.5 shadow-lg text-xs font-medium ${tone}`}
+                className={`pointer-events-auto flex items-center justify-between gap-3 rounded-lg border bg-white dark:bg-zinc-900 px-3.5 py-2.5 shadow-lg text-xs font-medium ${tone}`}
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <Icon className="w-4 h-4 shrink-0" />
-                  <span className="truncate text-slate-800 dark:text-slate-100">{t.message}</span>
+                  <span className="truncate text-zinc-800 dark:text-zinc-100">{t.message}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => dismissToast(t.id)}
-                  className="p-0.5 rounded text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                  className="p-0.5 rounded text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 cursor-pointer"
                   aria-label="Dismiss notification"
                 >
                   <X className="w-3.5 h-3.5" />

@@ -102,25 +102,25 @@ export default function Auth() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-950 px-4 py-10 transition-colors">
-      <div className="w-full max-w-[400px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-7 shadow-sm">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-zinc-50 dark:bg-zinc-950 px-4 py-10">
+      <div className="w-full max-w-[400px] bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-7 shadow-xs">
         {/* Brand */}
         <div className="flex items-center gap-2.5 mb-6">
-          <div className="bg-indigo-600 text-white p-2 rounded-lg">
+          <div className="bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 p-2 rounded-md">
             <Layers className="w-4 h-4" />
           </div>
           <div>
-            <h1 className="text-base font-semibold text-slate-900 dark:text-white leading-tight">
+            <h1 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 leading-tight">
               Synapse
             </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
               {isSignUp ? 'Set up your team workspace' : 'Sign in to your workspace'}
             </p>
           </div>
         </div>
 
         {/* Mode Switch */}
-        <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800 mb-5">
+        <div className="grid grid-cols-2 gap-1 p-1 rounded-md bg-zinc-100 dark:bg-zinc-800 mb-5">
           <button
             type="button"
             onClick={() => {
@@ -128,10 +128,10 @@ export default function Auth() {
               setErrorMsg('');
               setSuccessMsg('');
             }}
-            className={`py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+            className={`py-1.5 rounded text-xs font-medium cursor-pointer ${
               !isSignUp
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-2xs'
+                : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
             }`}
           >
             Sign in
@@ -143,10 +143,10 @@ export default function Auth() {
               setErrorMsg('');
               setSuccessMsg('');
             }}
-            className={`py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+            className={`py-1.5 rounded text-xs font-medium cursor-pointer ${
               isSignUp
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-2xs'
+                : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
             }`}
           >
             Create account
@@ -154,13 +154,13 @@ export default function Auth() {
         </div>
 
         {errorMsg && (
-          <div className="bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 px-3 py-2.5 rounded-lg text-xs font-medium mb-4">
+          <div className="bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 px-3 py-2.5 rounded-md text-xs font-medium mb-4">
             {errorMsg}
           </div>
         )}
 
         {successMsg && (
-          <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60 text-emerald-700 dark:text-emerald-300 px-3 py-2.5 rounded-lg text-xs font-medium mb-4">
+          <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60 text-emerald-700 dark:text-emerald-300 px-3 py-2.5 rounded-md text-xs font-medium mb-4">
             {successMsg}
           </div>
         )}
@@ -169,31 +169,31 @@ export default function Auth() {
           {isSignUp && (
             <>
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
                   Display name
                 </label>
                 <input
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="e.g. Aryan"
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 focus:outline-none text-slate-900 dark:text-white"
+                  placeholder="e.g. Alex Morgan"
+                  className="w-full px-3 py-2 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-md text-sm focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 focus:outline-none text-zinc-900 dark:text-zinc-100"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
                   Workspace setup
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setRole('admin')}
-                    className={`px-3 py-2 rounded-lg border text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                    className={`px-3 py-2 rounded-md border text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer ${
                       role === 'admin'
-                        ? 'bg-indigo-50 border-indigo-200 text-indigo-700 dark:bg-indigo-950/50 dark:border-indigo-800 dark:text-indigo-300'
-                        : 'bg-white dark:bg-slate-950 text-slate-600 border-slate-200 dark:border-slate-700 dark:text-slate-400'
+                        ? 'bg-zinc-900 border-zinc-900 text-white dark:bg-zinc-100 dark:border-zinc-100 dark:text-zinc-900'
+                        : 'bg-white dark:bg-zinc-950 text-zinc-600 border-zinc-200 dark:border-zinc-700 dark:text-zinc-400'
                     }`}
                   >
                     <Building2 className="w-3.5 h-3.5" /> New workspace
@@ -201,10 +201,10 @@ export default function Auth() {
                   <button
                     type="button"
                     onClick={() => setRole('employee')}
-                    className={`px-3 py-2 rounded-lg border text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                    className={`px-3 py-2 rounded-md border text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer ${
                       role === 'employee'
-                        ? 'bg-indigo-50 border-indigo-200 text-indigo-700 dark:bg-indigo-950/50 dark:border-indigo-800 dark:text-indigo-300'
-                        : 'bg-white dark:bg-slate-950 text-slate-600 border-slate-200 dark:border-slate-700 dark:text-slate-400'
+                        ? 'bg-zinc-900 border-zinc-900 text-white dark:bg-zinc-100 dark:border-zinc-100 dark:text-zinc-900'
+                        : 'bg-white dark:bg-zinc-950 text-zinc-600 border-zinc-200 dark:border-zinc-700 dark:text-zinc-400'
                     }`}
                   >
                     <User className="w-3.5 h-3.5" /> Join team
@@ -214,21 +214,21 @@ export default function Auth() {
 
               {role === 'admin' ? (
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
                     Workspace name
                   </label>
                   <input
                     type="text"
                     value={orgName}
                     onChange={(e) => setOrgName(e.target.value)}
-                    placeholder="e.g. Acme Engineering"
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 focus:outline-none text-slate-900 dark:text-white"
+                    placeholder="e.g. Northstar Studio"
+                    className="w-full px-3 py-2 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-md text-sm focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 focus:outline-none text-zinc-900 dark:text-zinc-100"
                     required
                   />
                 </div>
               ) : (
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
                     Organization ID
                   </label>
                   <input
@@ -236,7 +236,7 @@ export default function Auth() {
                     value={targetOrgId}
                     onChange={(e) => setTargetOrgId(e.target.value)}
                     placeholder="Paste ID from your admin"
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-sm font-mono focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 focus:outline-none text-slate-900 dark:text-white"
+                    className="w-full px-3 py-2 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-md text-sm font-mono focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 focus:outline-none text-zinc-900 dark:text-zinc-100"
                     required
                   />
                 </div>
@@ -245,34 +245,34 @@ export default function Auth() {
           )}
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
               Email
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Mail className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@company.com"
-                className="w-full pl-9 pr-3 py-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 focus:outline-none text-slate-900 dark:text-white"
+                placeholder="name@company.com"
+                className="w-full pl-9 pr-3 py-2 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-md text-sm focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 focus:outline-none text-zinc-900 dark:text-zinc-100"
                 required
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
               Password
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Lock className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
-                className="w-full pl-9 pr-3 py-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 focus:outline-none text-slate-900 dark:text-white"
+                className="w-full pl-9 pr-3 py-2 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-md text-sm focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 focus:outline-none text-zinc-900 dark:text-zinc-100"
                 required
               />
             </div>
@@ -281,7 +281,7 @@ export default function Auth() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2 mt-2 cursor-pointer disabled:opacity-60"
+            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-md text-sm font-medium flex items-center justify-center gap-2 mt-2 cursor-pointer disabled:opacity-60"
           >
             {loading ? (
               <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

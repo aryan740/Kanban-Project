@@ -46,54 +46,51 @@ export default function Analytics() {
     return taskDate < today;
   }).length;
 
-  const metricCards = [
+  const metrics = [
     {
       title: 'Total Issues',
       value: totalTasks,
-      icon: <ListTodo className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />,
+      icon: <ListTodo className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500" />,
     },
     {
       title: 'In Progress',
       value: inProgressTasks,
-      icon: <Clock className="w-4 h-4 text-sky-600 dark:text-sky-400" />,
+      icon: <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-500" />,
     },
     {
       title: 'Completed',
       value: completedTasks,
-      icon: <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />,
+      icon: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-500" />,
     },
     {
       title: 'Overdue',
       value: overdueTasks,
-      icon: <AlertTriangle className={`w-4 h-4 ${overdueTasks > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'}`} />,
+      icon: <AlertTriangle className={`w-3.5 h-3.5 ${overdueTasks > 0 ? 'text-amber-600 dark:text-amber-500' : 'text-zinc-400 dark:text-zinc-500'}`} />,
     },
     {
       title: 'High Severity',
       value: highPriorityTasks,
-      icon: <AlertCircle className={`w-4 h-4 ${highPriorityTasks > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400'}`} />,
+      icon: <AlertCircle className={`w-3.5 h-3.5 ${highPriorityTasks > 0 ? 'text-rose-600 dark:text-rose-500' : 'text-zinc-400 dark:text-zinc-500'}`} />,
     },
   ];
 
   return (
-    <div className="px-4 sm:px-6 pt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-      {metricCards.map((card) => (
-        <div
-          key={card.title}
-          className="px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl flex items-center justify-between gap-3"
-        >
-          <div>
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              {card.title}
-            </p>
-            <p className="text-xl font-semibold text-slate-700 dark:text-slate-200 tabular-nums mt-0.5">
-              {card.value}
-            </p>
+    <div className="px-4 sm:px-6 pt-3.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-zinc-200 dark:divide-zinc-800 border border-zinc-200 dark:border-zinc-800 rounded-lg bg-white dark:bg-zinc-900">
+        {metrics.map((item) => (
+          <div key={item.title} className="px-4 py-2.5 flex items-center justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                {item.title}
+              </p>
+              <p className="text-lg font-semibold text-zinc-800 dark:text-zinc-100 tabular-nums leading-tight mt-0.5">
+                {item.value}
+              </p>
+            </div>
+            {item.icon}
           </div>
-          <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-100 dark:border-slate-700/60">
-            {card.icon}
-          </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }

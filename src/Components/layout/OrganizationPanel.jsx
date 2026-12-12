@@ -73,26 +73,26 @@ export default function OrganizationPanel({ isOpen, onClose, profile: propProfil
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
       onClick={onClose}
     >
       <section
-        className="w-full max-w-md rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900"
+        className="w-full max-w-md rounded-lg border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
         aria-labelledby="organization-panel-title"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+        <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-3.5 dark:border-zinc-800">
           <div className="flex items-center gap-2">
-            <Building2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            <h2 id="organization-panel-title" className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <Building2 className="h-4 w-4 text-zinc-500 dark:text-zinc-400" />
+            <h2 id="organization-panel-title" className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
               Workspace Settings
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 cursor-pointer"
+            className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 cursor-pointer"
             aria-label="Close workspace settings"
           >
             <X className="h-4 w-4" />
@@ -100,10 +100,10 @@ export default function OrganizationPanel({ isOpen, onClose, profile: propProfil
         </div>
 
         {/* Details */}
-        <dl className="grid grid-cols-2 gap-3.5 p-5 text-sm">
+        <dl className="grid grid-cols-2 gap-3 p-5 text-sm">
           {/* Org Name */}
-          <div className="col-span-2 rounded-lg bg-slate-50 p-3.5 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
-            <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Workspace name</dt>
+          <div className="col-span-2 rounded-md bg-zinc-50 p-3.5 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800">
+            <dt className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Workspace name</dt>
 
             {isEditing && isAdmin ? (
               <form onSubmit={handleSaveOrgName} className="flex items-center gap-2 mt-2">
@@ -112,7 +112,7 @@ export default function OrganizationPanel({ isOpen, onClose, profile: propProfil
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
                   placeholder="Enter workspace name"
-                  className="flex-1 px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md text-xs font-medium focus:border-indigo-500 focus:outline-none text-slate-900 dark:text-white"
+                  className="flex-1 px-2.5 py-1.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-md text-xs font-medium focus:border-blue-600 focus:outline-none text-zinc-900 dark:text-zinc-100"
                   maxLength={50}
                   required
                   disabled={submitting}
@@ -121,7 +121,7 @@ export default function OrganizationPanel({ isOpen, onClose, profile: propProfil
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="p-1.5 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 cursor-pointer disabled:opacity-50"
+                  className="p-1.5 bg-blue-600 text-white rounded-md hover:bg-blue-700 cursor-pointer disabled:opacity-50"
                   title="Save"
                 >
                   <Check className="w-3.5 h-3.5" />
@@ -129,15 +129,15 @@ export default function OrganizationPanel({ isOpen, onClose, profile: propProfil
                 <button
                   type="button"
                   onClick={() => setIsEditing(false)}
-                  className="p-1.5 bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-md hover:bg-slate-300 dark:hover:bg-slate-600 cursor-pointer"
+                  className="p-1.5 bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 rounded-md hover:bg-zinc-300 dark:hover:bg-zinc-700 cursor-pointer"
                   title="Cancel"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               </form>
             ) : (
-              <dd className="mt-1 font-semibold text-slate-900 dark:text-slate-100 flex items-center justify-between">
-                <span className={state.orgName ? '' : 'text-slate-400 font-normal text-xs'}>
+              <dd className="mt-1 font-semibold text-zinc-900 dark:text-zinc-100 flex items-center justify-between">
+                <span className={state.orgName ? '' : 'text-zinc-400 font-normal text-xs'}>
                   {state.orgName || 'Unnamed workspace'}
                 </span>
 
@@ -145,7 +145,7 @@ export default function OrganizationPanel({ isOpen, onClose, profile: propProfil
                   <button
                     type="button"
                     onClick={handleStartEdit}
-                    className="p-1.5 hover:bg-slate-200/70 dark:hover:bg-slate-700 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-md transition-colors cursor-pointer"
+                    className="p-1.5 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 rounded-md cursor-pointer"
                     title="Rename workspace"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
@@ -156,19 +156,19 @@ export default function OrganizationPanel({ isOpen, onClose, profile: propProfil
           </div>
 
           {/* Org ID */}
-          <div className="col-span-2 rounded-lg bg-slate-50 p-3.5 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
-            <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Invite ID <span className="text-slate-400 font-normal">(share with teammates to join)</span>
+          <div className="col-span-2 rounded-md bg-zinc-50 p-3.5 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800">
+            <dt className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              Invite ID <span className="text-zinc-400 font-normal">(share with teammates to join)</span>
             </dt>
             <dd className="mt-1.5 flex items-center justify-between gap-2">
-              <span className="font-mono text-xs font-medium text-slate-700 dark:text-slate-200 truncate">
+              <span className="font-mono text-xs font-medium text-zinc-700 dark:text-zinc-200 truncate">
                 {currentProfile?.org_id || 'Unavailable'}
               </span>
               {currentProfile?.org_id && (
                 <button
                   type="button"
                   onClick={handleCopyOrgId}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer shrink-0"
                 >
                   {copied ? (
                     <>
@@ -187,17 +187,17 @@ export default function OrganizationPanel({ isOpen, onClose, profile: propProfil
           </div>
 
           {/* Member Count */}
-          <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
-            <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Team size</dt>
-            <dd className="mt-1 font-semibold text-slate-900 dark:text-slate-100">
+          <div className="rounded-md bg-zinc-50 p-3 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800">
+            <dt className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Team size</dt>
+            <dd className="mt-1 font-semibold text-zinc-900 dark:text-zinc-100">
               {memberCount || 1} {memberCount === 1 ? 'member' : 'members'}
             </dd>
           </div>
 
           {/* User Role */}
-          <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
-            <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Your role</dt>
-            <dd className="mt-1 inline-flex rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-medium capitalize text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+          <div className="rounded-md bg-zinc-50 p-3 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800">
+            <dt className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Your role</dt>
+            <dd className="mt-1 inline-flex rounded bg-zinc-200/70 dark:bg-zinc-800 px-2 py-0.5 text-xs font-medium capitalize text-zinc-800 dark:text-zinc-200">
               {currentProfile?.role || 'Member'}
             </dd>
           </div>

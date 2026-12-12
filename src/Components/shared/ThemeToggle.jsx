@@ -12,7 +12,7 @@ export default function ThemeToggle() {
 
   return (
     <div
-      className="flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800"
+      className="flex items-center rounded-md border border-zinc-200 bg-zinc-100/70 p-0.5 dark:border-zinc-800 dark:bg-zinc-900"
       role="group"
       aria-label="Theme preference"
     >
@@ -27,10 +27,10 @@ export default function ThemeToggle() {
               localStorage.setItem('synapse_theme', value);
               dispatch({ type: 'SET_THEME', payload: value });
             }}
-            className={`rounded-md p-1.5 transition-colors cursor-pointer ${
+            className={`rounded p-1.5 cursor-pointer ${
               isSelected
-                ? 'bg-white text-indigo-600 shadow-2xs dark:bg-slate-700 dark:text-indigo-300'
-                : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+                ? 'bg-white text-zinc-900 shadow-2xs dark:bg-zinc-800 dark:text-zinc-100'
+                : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'
             }`}
             title={`${label} theme`}
             aria-label={`${label} theme`}

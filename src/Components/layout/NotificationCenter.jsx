@@ -40,15 +40,15 @@ export default function NotificationCenter({ isOpen, onClose, notifications, unr
   return (
     <section
       ref={panelRef}
-      className="absolute right-0 top-11 z-50 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900"
+      className="absolute right-0 top-10 z-50 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-lg dark:border-zinc-800 dark:bg-zinc-900"
       aria-label="Notifications"
     >
-      <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800">
+      <div className="flex items-center justify-between border-b border-zinc-100 px-4 py-3 dark:border-zinc-800">
         <div className="flex items-center gap-2">
-          <Bell className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-          <h2 className="text-xs font-semibold text-slate-900 dark:text-slate-100">Notifications</h2>
+          <Bell className="h-4 w-4 text-zinc-500 dark:text-zinc-400" />
+          <h2 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">Notifications</h2>
           {unreadCount > 0 && (
-            <span className="rounded-full bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+            <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-medium text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
               {unreadCount}
             </span>
           )}
@@ -58,7 +58,7 @@ export default function NotificationCenter({ isOpen, onClose, notifications, unr
             <button
               type="button"
               onClick={onMarkAllRead}
-              className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800 dark:hover:text-indigo-400 cursor-pointer"
+              className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 cursor-pointer"
               title="Mark all as read"
             >
               <CheckCheck className="h-3.5 w-3.5" />
@@ -67,7 +67,7 @@ export default function NotificationCenter({ isOpen, onClose, notifications, unr
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200 cursor-pointer"
+            className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 cursor-pointer"
             aria-label="Close notifications"
           >
             <X className="h-3.5 w-3.5" />
@@ -75,30 +75,30 @@ export default function NotificationCenter({ isOpen, onClose, notifications, unr
         </div>
       </div>
 
-      <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80">
+      <div className="max-h-80 overflow-y-auto divide-y divide-zinc-100 dark:divide-zinc-800">
         {notifications.length > 0 ? (
           notifications.map((notification) => (
             <article
               key={notification.id}
-              className={`px-4 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50 ${
-                notification.unread ? 'bg-indigo-50/30 dark:bg-indigo-950/15' : ''
+              className={`px-4 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 ${
+                notification.unread ? 'bg-blue-50/30 dark:bg-blue-950/15' : ''
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-100">
                   {notification.title}
                 </p>
-                <time className="text-[11px] text-slate-400 dark:text-slate-500 shrink-0">
+                <time className="text-[11px] text-zinc-400 dark:text-zinc-500 shrink-0">
                   {formatRelativeTime(notification.timestamp)}
                 </time>
               </div>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
                 {notification.detail}
               </p>
             </article>
           ))
         ) : (
-          <div className="px-4 py-10 text-center text-xs text-slate-400 dark:text-slate-500">
+          <div className="px-4 py-10 text-center text-xs text-zinc-400 dark:text-zinc-500">
             No recent activity yet.
           </div>
         )}

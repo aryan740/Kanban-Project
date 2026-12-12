@@ -119,51 +119,51 @@ export default function Header({ onOpenGeneralLogs }) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white px-4 sm:px-6 dark:border-slate-800 dark:bg-slate-900">
-        <div className="h-14 flex items-center justify-between gap-3">
+      <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white px-4 sm:px-6 dark:border-zinc-800 dark:bg-zinc-950">
+        <div className="h-13 flex items-center justify-between gap-3">
           {/* Left: Brand + Workspace */}
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="bg-indigo-600 text-white p-1.5 rounded-lg shrink-0">
-              <Layers className="w-4 h-4" />
+            <div className="bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 p-1.5 rounded-md shrink-0">
+              <Layers className="w-3.5 h-3.5" />
             </div>
-            <span className="text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+            <span className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
               Synapse
             </span>
 
-            <span className="text-slate-300 dark:text-slate-700 hidden sm:inline">/</span>
+            <span className="text-zinc-300 dark:text-zinc-700 hidden sm:inline">/</span>
 
             <button
               type="button"
               onClick={() => setIsOrganizationOpen(true)}
-              className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer min-w-0"
+              className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-900 cursor-pointer min-w-0"
               title="Workspace settings"
             >
-              <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span className="truncate max-w-[160px]">{workspaceLabel}</span>
-              <span className="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 capitalize">
+              <Building2 className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+              <span className="truncate max-w-[170px]">{workspaceLabel}</span>
+              <span className="text-[11px] px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 capitalize">
                 {roleLabel}
               </span>
             </button>
           </div>
 
           {/* Right: Utilities & Profile */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setIsTeamOpen(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md hover:bg-zinc-100 text-xs font-medium text-zinc-600 hover:text-zinc-900 dark:hover:bg-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100 cursor-pointer"
               title="Team members"
             >
-              <span className={`w-2 h-2 rounded-full ${onlineCount > 0 ? 'bg-emerald-500' : 'bg-slate-300'}`} />
-              <Users className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+              <span className={`w-1.5 h-1.5 rounded-full ${onlineCount > 0 ? 'bg-emerald-500' : 'bg-zinc-400'}`} />
+              <Users className="w-3.5 h-3.5" />
               <span className="hidden md:inline">Team</span>
-              <span className="text-slate-400 dark:text-slate-500">{onlineCount || memberCount}</span>
+              <span className="text-zinc-400 dark:text-zinc-500 tabular-nums">{onlineCount || memberCount}</span>
             </button>
 
             <button
               type="button"
               onClick={onOpenGeneralLogs}
-              className="p-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-500 hover:text-slate-800 rounded-lg cursor-pointer dark:bg-slate-900 dark:border-slate-700 dark:hover:bg-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+              className="p-2 rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
               title="Activity & Trash"
               aria-label="Open activity and trash"
             >
@@ -177,14 +177,14 @@ export default function Header({ onOpenGeneralLogs }) {
                   setIsProfileOpen(false);
                   setIsNotificationsOpen((open) => !open);
                 }}
-                className="p-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-500 hover:text-slate-800 rounded-lg cursor-pointer dark:bg-slate-900 dark:border-slate-700 dark:hover:bg-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+                className="p-2 rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
                 title="Notifications"
                 aria-label="Toggle notifications"
               >
                 <Bell className="w-4 h-4" />
               </button>
               {unreadCount > 0 && (
-                <span className="pointer-events-none absolute -top-1 -right-1 h-4 min-w-4 rounded-full bg-indigo-600 text-white text-[10px] flex items-center justify-center font-semibold px-1">
+                <span className="pointer-events-none absolute top-0.5 right-0.5 h-3.5 min-w-3.5 rounded-full bg-blue-600 text-white text-[9px] flex items-center justify-center font-semibold px-1">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
@@ -197,7 +197,7 @@ export default function Header({ onOpenGeneralLogs }) {
               />
             </div>
 
-            <div className="hidden sm:block">
+            <div className="hidden sm:block ml-0.5 mr-1">
               <ThemeToggle />
             </div>
 
@@ -209,23 +209,23 @@ export default function Header({ onOpenGeneralLogs }) {
                   setIsNotificationsOpen(false);
                   setIsProfileOpen((open) => !open);
                 }}
-                className="flex items-center gap-2 pl-1.5 pr-2 py-1 border border-slate-200 rounded-lg bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 cursor-pointer text-slate-700 dark:text-slate-200"
+                className="flex items-center gap-2 pl-1.5 pr-2 py-1 border border-zinc-200 rounded-md bg-white hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800 cursor-pointer text-zinc-700 dark:text-zinc-200"
                 aria-expanded={isProfileOpen}
               >
-                <div className="h-6 w-6 rounded-md bg-indigo-600 flex items-center justify-center text-white text-xs font-semibold">
+                <div className="h-5 w-5 rounded bg-zinc-800 dark:bg-zinc-200 flex items-center justify-center text-white dark:text-zinc-900 text-[11px] font-semibold">
                   {displayName.charAt(0).toUpperCase()}
                 </div>
-                <span className="text-xs font-medium text-slate-700 dark:text-slate-200 hidden sm:inline max-w-[110px] truncate">
+                <span className="text-xs font-medium text-zinc-700 dark:text-zinc-200 hidden sm:inline max-w-[110px] truncate">
                   {displayName}
                 </span>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
               </button>
 
               {isProfileOpen && (
-                <div className="absolute right-0 top-11 z-50 w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
-                  <div className="px-2.5 py-2 border-b border-slate-100 dark:border-slate-800 mb-1">
-                    <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">{displayName}</p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 capitalize">{roleLabel} · {workspaceLabel}</p>
+                <div className="absolute right-0 top-10 z-50 w-52 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-lg dark:border-zinc-800 dark:bg-zinc-900">
+                  <div className="px-2.5 py-2 border-b border-zinc-100 dark:border-zinc-800 mb-1">
+                    <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">{displayName}</p>
+                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400 capitalize">{roleLabel} · {workspaceLabel}</p>
                   </div>
 
                   <button
@@ -234,9 +234,9 @@ export default function Header({ onOpenGeneralLogs }) {
                       setIsOrganizationOpen(true);
                       setIsProfileOpen(false);
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+                    className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800 cursor-pointer"
                   >
-                    <Building2 className="h-3.5 w-3.5 text-slate-400" />
+                    <Building2 className="h-3.5 w-3.5 text-zinc-400" />
                     Workspace settings
                   </button>
 
@@ -246,9 +246,9 @@ export default function Header({ onOpenGeneralLogs }) {
                       setIsTeamOpen(true);
                       setIsProfileOpen(false);
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+                    className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800 cursor-pointer"
                   >
-                    <Users className="h-3.5 w-3.5 text-slate-400" />
+                    <Users className="h-3.5 w-3.5 text-zinc-400" />
                     Team members
                   </button>
 
@@ -259,18 +259,18 @@ export default function Header({ onOpenGeneralLogs }) {
                       setIsProfileOpen(false);
                       showToast('All notifications marked read', 'info');
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+                    className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800 cursor-pointer"
                   >
-                    <CheckCheck className="h-3.5 w-3.5 text-slate-400" />
+                    <CheckCheck className="h-3.5 w-3.5 text-zinc-400" />
                     Mark notifications read
                   </button>
 
-                  <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                  <div className="my-1 border-t border-zinc-100 dark:border-zinc-800" />
 
                   <button
                     type="button"
                     onClick={handleSignOut}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40 cursor-pointer"
+                    className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40 cursor-pointer"
                   >
                     <LogOut className="h-3.5 w-3.5" />
                     Sign out
