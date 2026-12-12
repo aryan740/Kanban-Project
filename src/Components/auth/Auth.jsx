@@ -3,14 +3,23 @@ import { supabase } from '../../lib/supabaseClient';
 import { useTasks } from '../../Context/TaskContext';
 import { Layers, Lock, Mail, Building2, User } from 'lucide-react';
 
+function getInitialJoinOrgId() {
+  try {
+    return new URLSearchParams(window.location.search).get('join')?.trim() || '';
+  } catch {
+    return '';
+  }
+}
+
 export default function Auth() {
   const { refreshProfile, setSigningUp, showToast } = useTasks();
-  const [isSignUp, setIsSignUp] = useState(false);
+  const initialJoinOrgId = getInitialJoinOrgId();
+  const [isSignUp, setIsSignUp] = useState(Boolean(initialJoinOrgId));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
-  const [role, setRole] = useState('admin');
-  const [targetOrgId, setTargetOrgId] = useState('');
+  const [role, setRole] = useState(initialJoinOrgId ? 'employee' : 'admin');
+  const [targetOrgId, setTargetOrgId] = useState(initialJoinOrgId);
   const [orgName, setOrgName] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -73,6 +82,10 @@ export default function Auth() {
 
         if (profileError) {
           throw new Error(`Profile setup failed: ${profileError.message}`);
+        }
+
+        if (window.location.search.includes('join=')) {
+          window.history.replaceState({}, '', window.location.pathname);
         }
 
         if (!authData.session) {

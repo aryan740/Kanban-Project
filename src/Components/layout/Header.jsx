@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useTasks } from '../../Context/TaskContext';
 import {
   Layers,
@@ -12,9 +12,10 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import ThemeToggle from '../shared/ThemeToggle';
-import TeamMembersDrawer from './TeamMembersDrawer';
-import OrganizationPanel from './OrganizationPanel';
 import NotificationCenter from './NotificationCenter';
+
+const TeamMembersDrawer = lazy(() => import('./TeamMembersDrawer'));
+const OrganizationPanel = lazy(() => import('./OrganizationPanel'));
 
 const ACTION_TITLES = {
   TASK_CREATED: 'Task created',
@@ -22,7 +23,8 @@ const ACTION_TITLES = {
   TASK_EDITED: 'Task updated',
   CHECKLIST_UPDATE: 'Checklist updated',
   TASK_DELETED: 'Moved to trash',
-  TASK_RESTORED: 'Task restored'
+  TASK_RESTORED: 'Task restored',
+  COMMENT: 'New comment'
 };
 
 function buildNotifications(recentLogs, members, readIds) {
@@ -222,10 +224,16 @@ export default function Header({ onOpenGeneralLogs }) {
               </button>
 
               {isProfileOpen && (
-                <div className="absolute right-0 top-10 z-50 w-52 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-lg dark:border-zinc-800 dark:bg-zinc-900">
+                <div className="absolute right-0 top-10 z-50 w-56 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-lg dark:border-zinc-800 dark:bg-zinc-900">
                   <div className="px-2.5 py-2 border-b border-zinc-100 dark:border-zinc-800 mb-1">
                     <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">{displayName}</p>
                     <p className="text-[11px] text-zinc-500 dark:text-zinc-400 capitalize">{roleLabel} · {workspaceLabel}</p>
+                  </div>
+
+                  {/* Mobile Theme Selector */}
+                  <div className="sm:hidden px-2.5 py-1.5 flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 mb-1">
+                    <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">Theme</span>
+                    <ThemeToggle />
                   </div>
 
                   <button
@@ -282,19 +290,25 @@ export default function Header({ onOpenGeneralLogs }) {
         </div>
       </header>
 
-      <TeamMembersDrawer
-        isOpen={isTeamOpen}
-        onClose={() => setIsTeamOpen(false)}
-        members={state.orgMembers || []}
-        activePresence={state.activePresence || []}
-        tasks={state.tasks || []}
-      />
-      <OrganizationPanel
-        isOpen={isOrganizationOpen}
-        onClose={() => setIsOrganizationOpen(false)}
-        profile={profile}
-        memberCount={memberCount}
-      />
+      <Suspense fallback={null}>
+        {isTeamOpen && (
+          <TeamMembersDrawer
+            isOpen={isTeamOpen}
+            onClose={() => setIsTeamOpen(false)}
+            members={state.orgMembers || []}
+            activePresence={state.activePresence || []}
+            tasks={state.tasks || []}
+          />
+        )}
+        {isOrganizationOpen && (
+          <OrganizationPanel
+            isOpen={isOrganizationOpen}
+            onClose={() => setIsOrganizationOpen(false)}
+            profile={profile}
+            memberCount={memberCount}
+          />
+        )}
+      </Suspense>
     </>
   );
 }

@@ -1,7 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { canAssignTasks, canUpdateTask, useTasks } from '../../Context/TaskContext';
 import { supabase } from '../../lib/supabaseClient';
-import { X, Plus, Trash2, Calendar, UserCheck } from 'lucide-react';
+import { X, Plus, Trash2, Calendar, UserCheck, MessageSquare, Send } from 'lucide-react';
+
+function formatCommentTime(dateStr) {
+  if (!dateStr) return '';
+  const date = new Date(dateStr);
+  if (isNaN(date.getTime())) return '';
+  return date.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
 
 export default function Modal({ mode, taskToEdit, initialStatus = 'backlog', onClose }) {
   const { state, dispatch, profile, createTask, logTaskAction, showToast } = useTasks();
@@ -24,6 +36,10 @@ export default function Modal({ mode, taskToEdit, initialStatus = 'backlog', onC
     mode === 'edit' && taskToEdit ? (taskToEdit.subtasks || taskToEdit.subTasks || []) : []
   );
   const [newSubTaskText, setNewSubTaskText] = useState('');
+  const [comments, setComments] = useState([]);
+  const [loadingComments, setLoadingComments] = useState(false);
+  const [newComment, setNewComment] = useState('');
+  const [postingComment, setPostingComment] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -33,6 +49,37 @@ export default function Modal({ mode, taskToEdit, initialStatus = 'backlog', onC
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isSubmitting, onClose]);
+
+  const taskIdForComments = mode === 'edit' ? taskToEdit?.id : null;
+
+  useEffect(() => {
+    if (!taskIdForComments) return;
+    let isMounted = true;
+
+    const loadComments = async () => {
+      setLoadingComments(true);
+      try {
+        const { data, error } = await supabase
+          .from('task_logs')
+          .select('*')
+          .eq('task_id', taskIdForComments)
+          .eq('action', 'COMMENT')
+          .order('created_at', { ascending: true });
+
+        if (!isMounted) return;
+        if (!error && data) {
+          setComments(data);
+        }
+      } finally {
+        if (isMounted) setLoadingComments(false);
+      }
+    };
+
+    loadComments();
+    return () => {
+      isMounted = false;
+    };
+  }, [taskIdForComments]);
 
   const handleAddSubTask = () => {
     if (!newSubTaskText.trim() || isWorkerReadOnly) return;
@@ -89,6 +136,23 @@ export default function Modal({ mode, taskToEdit, initialStatus = 'backlog', onC
   const handleDeleteSubTask = (id) => {
     if (isWorkerReadOnly) return;
     setSubtasks(subtasks.filter(sub => sub.id !== id));
+  };
+
+  const handlePostComment = async () => {
+    const text = newComment.trim();
+    if (!text || !taskIdForComments || postingComment) return;
+    setPostingComment(true);
+    try {
+      const inserted = await logTaskAction(taskIdForComments, 'COMMENT', text);
+      if (inserted) {
+        setComments(prev => [...prev, inserted]);
+        setNewComment('');
+      } else {
+        showToast('Could not post comment', 'error');
+      }
+    } finally {
+      setPostingComment(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -215,7 +279,7 @@ export default function Modal({ mode, taskToEdit, initialStatus = 'backlog', onC
               Description
             </label>
             <textarea
-              rows="3"
+              rows="2"
               placeholder="Add context, links, or acceptance criteria..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -348,7 +412,7 @@ export default function Modal({ mode, taskToEdit, initialStatus = 'backlog', onC
               </div>
             )}
 
-            <div className="max-h-40 overflow-y-auto space-y-1.5">
+            <div className="max-h-36 overflow-y-auto space-y-1.5">
               {subtasks.length > 0 ? (
                 subtasks.map(sub => (
                   <div
@@ -392,6 +456,76 @@ export default function Modal({ mode, taskToEdit, initialStatus = 'backlog', onC
               )}
             </div>
           </div>
+
+          {/* Comments (Edit Mode) */}
+          {mode === 'edit' && taskToEdit && (
+            <div className="border-t border-zinc-100 dark:border-zinc-800 pt-4 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <label className="flex items-center gap-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                  <MessageSquare className="w-3.5 h-3.5 text-zinc-400" />
+                  Comments
+                </label>
+                {comments.length > 0 && (
+                  <span className="text-xs text-zinc-400 tabular-nums">{comments.length}</span>
+                )}
+              </div>
+
+              <div className="max-h-36 overflow-y-auto space-y-2">
+                {loadingComments ? (
+                  <p className="text-xs text-zinc-400 py-1">Loading comments...</p>
+                ) : comments.length > 0 ? (
+                  comments.map((comment) => (
+                    <div
+                      key={comment.id}
+                      className="rounded-md bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/70 dark:border-zinc-800 px-3 py-2 space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="font-semibold text-zinc-800 dark:text-zinc-200">
+                          {comment.operator || 'Member'}
+                        </span>
+                        <span className="text-zinc-400 dark:text-zinc-500">
+                          {formatCommentTime(comment.created_at)}
+                        </span>
+                      </div>
+                      <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed whitespace-pre-wrap">
+                        {comment.details}
+                      </p>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-xs text-zinc-400 dark:text-zinc-500 py-1">
+                    No comments yet.
+                  </p>
+                )}
+              </div>
+
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="Write a comment..."
+                  value={newComment}
+                  onChange={(e) => setNewComment(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handlePostComment();
+                    }
+                  }}
+                  disabled={postingComment}
+                  className="flex-1 px-3 py-1.5 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-md text-xs focus:border-blue-600 focus:outline-none text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400"
+                />
+                <button
+                  type="button"
+                  onClick={handlePostComment}
+                  disabled={postingComment || !newComment.trim()}
+                  className="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-900 text-xs font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                >
+                  <Send className="w-3 h-3" />
+                  <span>Post</span>
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Footer */}
           <div className="border-t border-zinc-100 dark:border-zinc-800 pt-4 flex items-center justify-end gap-2 sticky bottom-0 bg-white dark:bg-zinc-900">

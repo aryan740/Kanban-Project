@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useTasks } from '../../Context/TaskContext';
-import { X, Users, Search, Copy, Check, User } from 'lucide-react';
+import { ROLES, canManageOrganization, useTasks } from '../../Context/TaskContext';
+import { X, Users, Search, Copy, Check, User, Link2 } from 'lucide-react';
 
 function getInitials(name) {
   if (!name) return '?';
@@ -8,9 +8,10 @@ function getInitials(name) {
 }
 
 export default function TeamMembersDrawer({ isOpen, onClose, members, activePresence, tasks }) {
-  const { state, profile, showToast } = useTasks();
+  const { state, profile, updateMemberRole, showToast } = useTasks();
   const [searchQuery, setSearchQuery] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [copiedType, setCopiedType] = useState(null);
+  const [updatingMemberId, setUpdatingMemberId] = useState(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -23,6 +24,7 @@ export default function TeamMembersDrawer({ isOpen, onClose, members, activePres
 
   if (!isOpen) return null;
 
+  const isAdmin = canManageOrganization(profile?.role);
   const memberList = Array.isArray(members) && members.length > 0
     ? members
     : (Array.isArray(state?.orgMembers) ? state.orgMembers : []);
@@ -48,11 +50,33 @@ export default function TeamMembersDrawer({ isOpen, onClose, members, activePres
     if (!profile?.org_id) return;
     try {
       await navigator.clipboard.writeText(profile.org_id);
-      setCopied(true);
+      setCopiedType('id');
       showToast('Organization ID copied', 'success');
-      setTimeout(() => setCopied(false), 2000);
+      setTimeout(() => setCopiedType(null), 2000);
     } catch {
       showToast('Could not copy Organization ID', 'error');
+    }
+  };
+
+  const handleCopyInviteLink = async () => {
+    if (!profile?.org_id) return;
+    const inviteUrl = `${window.location.origin}${window.location.pathname}?join=${encodeURIComponent(profile.org_id)}`;
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      setCopiedType('link');
+      showToast('Invite link copied', 'success');
+      setTimeout(() => setCopiedType(null), 2000);
+    } catch {
+      showToast('Could not copy invite link', 'error');
+    }
+  };
+
+  const handleRoleChange = async (memberId, nextRole) => {
+    setUpdatingMemberId(memberId);
+    try {
+      await updateMemberRole(memberId, nextRole);
+    } finally {
+      setUpdatingMemberId(null);
     }
   };
 
@@ -81,50 +105,58 @@ export default function TeamMembersDrawer({ isOpen, onClose, members, activePres
         aria-label="Team members"
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 rounded-md">
+        <div className="px-5 py-4 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="p-2 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 rounded-md shrink-0">
               <Users className="h-4 w-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Team Members</h2>
                 <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
                   {memberList.length}
                 </span>
               </div>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Workspace members and their roles
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
+                Workspace members and roles
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            {profile?.org_id && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 rounded-md cursor-pointer shrink-0"
+            aria-label="Close team members"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Invite Actions + Search */}
+        <div className="p-4 border-b border-zinc-100 dark:border-zinc-800 space-y-2.5">
+          {profile?.org_id && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCopyInviteLink}
+                className="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-md cursor-pointer"
+              >
+                {copiedType === 'link' ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
+                <span>{copiedType === 'link' ? 'Invite link copied' : 'Copy invite link'}</span>
+              </button>
               <button
                 type="button"
                 onClick={handleCopyOrgId}
                 className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-zinc-50 hover:bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 rounded-md cursor-pointer"
                 title="Copy Organization ID"
               >
-                {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copied ? 'Copied' : 'Copy ID'}</span>
+                {copiedType === 'id' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedType === 'id' ? 'Copied' : 'Org ID'}</span>
               </button>
-            )}
+            </div>
+          )}
 
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 rounded-md cursor-pointer"
-              aria-label="Close team members"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Search */}
-        <div className="p-4 border-b border-zinc-100 dark:border-zinc-800">
           <div className="relative">
             <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -146,8 +178,9 @@ export default function TeamMembersDrawer({ isOpen, onClose, members, activePres
               const assignedCount = taskList.filter(
                 (t) => !t?.is_deleted && !t?.isDeleted && (t?.assigned_to === username || t?.assignedTo === username)
               ).length;
-              const isCurrentUser = profile?.username === username || profile?.id === member?.id;
+              const isCurrentUser = profile?.id === member?.id || profile?.username === username;
               const joinDate = formatJoinDate(member?.created_at);
+              const canEditThisRole = isAdmin && !isCurrentUser && Boolean(member?.id);
 
               return (
                 <div
@@ -186,10 +219,24 @@ export default function TeamMembersDrawer({ isOpen, onClose, members, activePres
                     </div>
                   </div>
 
-                  <div className="flex flex-col items-end gap-1">
-                    <span className={`text-[11px] font-medium px-2 py-0.5 rounded border capitalize ${getRoleBadgeStyle(member?.role)}`}>
-                      {member?.role || 'member'}
-                    </span>
+                  <div className="flex flex-col items-end gap-1 shrink-0">
+                    {canEditThisRole ? (
+                      <select
+                        value={member?.role || ROLES.EMPLOYEE}
+                        disabled={updatingMemberId === member.id}
+                        onChange={(e) => handleRoleChange(member.id, e.target.value)}
+                        aria-label={`Role for ${username}`}
+                        className="text-[11px] font-medium px-2 py-1 rounded border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 capitalize cursor-pointer focus:border-blue-600 focus:outline-none disabled:opacity-50"
+                      >
+                        <option value={ROLES.ADMIN}>Admin</option>
+                        <option value={ROLES.MANAGER}>Manager</option>
+                        <option value={ROLES.EMPLOYEE}>Employee</option>
+                      </select>
+                    ) : (
+                      <span className={`text-[11px] font-medium px-2 py-0.5 rounded border capitalize ${getRoleBadgeStyle(member?.role)}`}>
+                        {member?.role || 'member'}
+                      </span>
+                    )}
                     <span className={`text-[11px] ${isOnline ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-zinc-400'}`}>
                       {isOnline ? 'Online' : 'Offline'}
                     </span>
@@ -204,7 +251,7 @@ export default function TeamMembersDrawer({ isOpen, onClose, members, activePres
                 No team members match your filter
               </p>
               <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-1">
-                {searchQuery ? 'Try a different search term.' : 'Share your Invite ID so teammates can join.'}
+                {searchQuery ? 'Try a different search term.' : 'Share your invite link so teammates can join.'}
               </p>
             </div>
           )}

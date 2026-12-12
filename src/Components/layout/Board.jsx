@@ -1,15 +1,7 @@
-import React, { useState } from 'react';
-import { canAssignTasks, canUpdateTask, useTasks } from '../../Context/TaskContext';
+import React, { useMemo, useState } from 'react';
+import { BOARD_COLUMNS, canAssignTasks, canUpdateTask, useTasks } from '../../Context/TaskContext';
 import Card from '../kanban/Card';
-import { Search, X, Plus, BarChart3, UserCheck } from 'lucide-react';
-
-const COLUMNS = [
-  { id: 'backlog', title: 'Backlog', accent: 'bg-zinc-400' },
-  { id: 'todo', title: 'To Do', accent: 'bg-blue-500' },
-  { id: 'in_progress', title: 'In Progress', accent: 'bg-amber-500' },
-  { id: 'review', title: 'Review', accent: 'bg-violet-500' },
-  { id: 'done', title: 'Done', accent: 'bg-emerald-500' }
-];
+import { Search, X, Plus, BarChart3, UserCheck, ArrowUpDown } from 'lucide-react';
 
 const PRIORITY_OPTIONS = [
   { value: 'all', label: 'All' },
@@ -17,6 +9,15 @@ const PRIORITY_OPTIONS = [
   { value: 'medium', label: 'Medium' },
   { value: 'low', label: 'Low' }
 ];
+
+const PRIORITY_RANK = { high: 0, medium: 1, low: 2 };
+
+function normalizeStatusKey(status) {
+  const s = status ? String(status).toLowerCase().replace('-', '_').trim() : 'backlog';
+  if (s === 'qa' || s === 'review' || s === 'code_review') return 'review';
+  if (s === 'in_progress' || s === 'in-progress') return 'in_progress';
+  return s;
+}
 
 export default function Board({ onOpenModal, onOpenAudit, showAnalytics, onToggleAnalytics }) {
   const { state, dispatch, updateTaskStatus, profile, showToast } = useTasks();
@@ -27,22 +28,56 @@ export default function Board({ onOpenModal, onOpenAudit, showAnalytics, onToggl
   const canCreateIssue = canAssignTasks(profile?.role);
   const isAdmin = profile?.role === 'admin';
   const assignedToMeOnly = Boolean(state.filters.assignedToMe);
-  const hasActiveFilters = isSearchActive || state.filters.priority !== 'all' || assignedToMeOnly;
+  const sortBy = state.filters.sortBy || 'newest';
+  const hasActiveFilters = isSearchActive || state.filters.priority !== 'all' || assignedToMeOnly || sortBy !== 'newest';
 
-  const activeTasks = (state.tasks || []).filter(task => {
-    if (task.is_deleted || task.isDeleted) return false;
-
-    const assignedUser = task.assigned_to || task.assignedTo;
-    if (profile?.role === 'employee' && assignedUser !== profile.username) {
-      return false;
+  const commentCountsByTask = useMemo(() => {
+    const counts = new Map();
+    for (const log of state.recentLogs || []) {
+      if (log?.action === 'COMMENT' && log?.task_id) {
+        counts.set(log.task_id, (counts.get(log.task_id) || 0) + 1);
+      }
     }
+    return counts;
+  }, [state.recentLogs]);
 
-    if (assignedToMeOnly && assignedUser !== profile?.username) {
-      return false;
-    }
+  const profileRole = profile?.role;
+  const profileUsername = profile?.username;
 
-    return state.filters.priority === 'all' || task.priority === state.filters.priority;
-  });
+  const activeTasks = useMemo(() => {
+    const filtered = (state.tasks || []).filter(task => {
+      if (task.is_deleted || task.isDeleted) return false;
+
+      const assignedUser = task.assigned_to || task.assignedTo;
+      if (profileRole === 'employee' && assignedUser !== profileUsername) {
+        return false;
+      }
+
+      if (assignedToMeOnly && assignedUser !== profileUsername) {
+        return false;
+      }
+
+      return state.filters.priority === 'all' || task.priority === state.filters.priority;
+    });
+
+    return [...filtered].sort((a, b) => {
+      if (sortBy === 'priority') {
+        const rankA = PRIORITY_RANK[(a.priority || 'medium').toLowerCase()] ?? 1;
+        const rankB = PRIORITY_RANK[(b.priority || 'medium').toLowerCase()] ?? 1;
+        if (rankA !== rankB) return rankA - rankB;
+      } else if (sortBy === 'due_date') {
+        const dueA = a.due_date || a.dueDate;
+        const dueB = b.due_date || b.dueDate;
+        if (dueA && !dueB) return -1;
+        if (!dueA && dueB) return 1;
+        if (dueA && dueB) {
+          const diff = new Date(dueA) - new Date(dueB);
+          if (diff !== 0) return diff;
+        }
+      }
+      return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+    });
+  }, [state.tasks, state.filters.priority, assignedToMeOnly, sortBy, profileRole, profileUsername]);
 
   const handleDragOver = (e, columnId) => {
     e.preventDefault();
@@ -69,7 +104,7 @@ export default function Board({ onOpenModal, onOpenAudit, showAnalytics, onToggl
       return;
     }
 
-    if (task.status !== targetStatus) {
+    if (normalizeStatusKey(task.status) !== targetStatus) {
       await updateTaskStatus(taskId, targetStatus);
     }
   };
@@ -80,7 +115,7 @@ export default function Board({ onOpenModal, onOpenAudit, showAnalytics, onToggl
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
           {/* Search */}
-          <div className="relative w-full sm:w-56">
+          <div className="relative w-full sm:w-52">
             <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -125,6 +160,35 @@ export default function Board({ onOpenModal, onOpenAudit, showAnalytics, onToggl
                 </button>
               );
             })}
+          </div>
+
+          {/* Sort Switch */}
+          <div className="inline-flex items-center rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2 py-1 gap-1.5">
+            <ArrowUpDown className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+            <div className="inline-flex items-center gap-0.5" role="group" aria-label="Sort tasks">
+              {[
+                { value: 'newest', label: 'Newest' },
+                { value: 'priority', label: 'Priority' },
+                { value: 'due_date', label: 'Due' }
+              ].map((opt) => {
+                const active = sortBy === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => dispatch({ type: 'SET_FILTERS', payload: { sortBy: opt.value } })}
+                    aria-pressed={active}
+                    className={`px-2 py-0.5 rounded text-xs font-medium cursor-pointer ${
+                      active
+                        ? 'bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100'
+                        : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* My Tasks Toggle */}
@@ -187,20 +251,13 @@ export default function Board({ onOpenModal, onOpenAudit, showAnalytics, onToggl
 
       {/* Columns Grid */}
       <div className="flex-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3 items-stretch min-h-0">
-        {COLUMNS.map(col => {
-          const columnTasks = activeTasks.filter(t => {
-            const s = t.status ? t.status.toLowerCase().replace('-', '_').trim() : '';
-            const targetId = col.id.toLowerCase();
-
-            if (targetId === 'review' && (s === 'qa' || s === 'review' || s === 'code_review')) return true;
-            if (targetId === 'in_progress' && (s === 'in_progress' || s === 'in-progress')) return true;
-
-            return s === targetId;
-          });
+        {BOARD_COLUMNS.map(col => {
+          const columnTasks = activeTasks.filter(t => normalizeStatusKey(t.status) === col.id);
 
           return (
             <section
               key={col.id}
+              data-column-id={col.id}
               onDragOver={(e) => handleDragOver(e, col.id)}
               onDragLeave={handleDragLeave}
               onDrop={(e) => handleDrop(e, col.id)}
@@ -240,6 +297,8 @@ export default function Board({ onOpenModal, onOpenAudit, showAnalytics, onToggl
                     <Card
                       key={task.id}
                       task={task}
+                      commentCount={commentCountsByTask.get(task.id) || 0}
+                      onTouchHoverColumn={setActiveOverColumn}
                       onOpenModal={onOpenModal}
                       onOpenAudit={onOpenAudit}
                       isSearchActive={isSearchActive}

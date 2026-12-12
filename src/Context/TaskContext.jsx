@@ -5,11 +5,19 @@ import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 
 const TaskContext = createContext();
 
+export const BOARD_COLUMNS = [
+  { id: 'backlog', title: 'Backlog', accent: 'bg-zinc-400' },
+  { id: 'todo', title: 'To Do', accent: 'bg-blue-500' },
+  { id: 'in_progress', title: 'In Progress', accent: 'bg-amber-500' },
+  { id: 'review', title: 'Review', accent: 'bg-violet-500' },
+  { id: 'done', title: 'Done', accent: 'bg-emerald-500' }
+];
+
 const initialState = {
   tasks: [],
   recentLogs: [],
   searchQuery: '',
-  filters: { priority: 'all', assignedToMe: false },
+  filters: { priority: 'all', assignedToMe: false, sortBy: 'newest' },
   theme: 'system',
   orgMembers: [],
   activePresence: [],
@@ -73,7 +81,7 @@ function taskReducer(state, action) {
     case 'ADD_RECENT_LOG': {
       const exists = state.recentLogs.some(log => log.id === action.payload.id);
       if (exists) return state;
-      return { ...state, recentLogs: [action.payload, ...state.recentLogs].slice(0, 30) };
+      return { ...state, recentLogs: [action.payload, ...state.recentLogs].slice(0, 60) };
     }
 
     case 'SET_SEARCH_QUERY':
@@ -83,13 +91,21 @@ function taskReducer(state, action) {
       return { ...state, filters: { ...state.filters, ...action.payload } };
 
     case 'RESET_FILTERS':
-      return { ...state, searchQuery: '', filters: { priority: 'all', assignedToMe: false } };
+      return { ...state, searchQuery: '', filters: { priority: 'all', assignedToMe: false, sortBy: 'newest' } };
 
     case 'SET_THEME':
       return { ...state, theme: action.payload };
 
     case 'SET_ORG_MEMBERS':
       return { ...state, orgMembers: action.payload };
+
+    case 'UPDATE_ORG_MEMBER_ROLE':
+      return {
+        ...state,
+        orgMembers: state.orgMembers.map(member =>
+          member.id === action.payload.id ? { ...member, role: action.payload.role } : member
+        )
+      };
 
     case 'SET_PRESENCE':
       return { ...state, activePresence: action.payload };
@@ -284,6 +300,7 @@ export function TaskProvider({ children }) {
   const operatorName = profile?.username || user?.email || 'Unknown';
   const presenceKey = profile?.username || user?.email || 'Unknown User';
   const profileRole = profile?.role || 'employee';
+  const profileId = profile?.id || null;
 
   // Fetch Tasks from Normalized Tasks Table
   const fetchTasks = useCallback(async (targetOrgId) => {
@@ -336,7 +353,7 @@ export function TaskProvider({ children }) {
         .select('*')
         .eq('org_id', orgId)
         .order('created_at', { ascending: false })
-        .limit(25);
+        .limit(60);
       if (!error && data && isMounted) {
         dispatch({ type: 'SET_RECENT_LOGS', payload: data });
       }
@@ -446,7 +463,7 @@ export function TaskProvider({ children }) {
 
   // Atomic Audit Log Action Handler
   const logTaskAction = useCallback(async (taskId, action, details) => {
-    if (!orgId || !taskId) return;
+    if (!orgId || !taskId) return null;
     try {
       const { data, error } = await supabase
         .from('task_logs')
@@ -460,11 +477,18 @@ export function TaskProvider({ children }) {
         .select()
         .maybeSingle();
 
-      if (!error && data) {
+      if (error) {
+        console.error('Task audit log insert failed:', error.message);
+        return null;
+      }
+
+      if (data) {
         dispatch({ type: 'ADD_RECENT_LOG', payload: data });
       }
+      return data;
     } catch (err) {
       console.error('Task audit log insert failed:', err.message);
+      return null;
     }
   }, [orgId, operatorName]);
 
@@ -472,6 +496,7 @@ export function TaskProvider({ children }) {
   const updateTaskStatus = async (taskId, nextStatus) => {
     const taskObj = state.tasks.find(t => t.id === taskId);
     const oldStatus = taskObj ? (taskObj.status || 'backlog') : 'backlog';
+    if (oldStatus === nextStatus) return;
 
     dispatch({ type: 'UPDATE_TASK_STATUS', payload: { id: taskId, newStatus: nextStatus } });
 
@@ -556,6 +581,38 @@ export function TaskProvider({ children }) {
     }
   };
 
+  // Admin Role Management
+  const updateMemberRole = useCallback(async (memberId, nextRole) => {
+    if (!canManageOrganization(profileRole)) {
+      showToast('Only admins can change member roles.', 'error');
+      return { success: false };
+    }
+    if (memberId === profileId) {
+      showToast('You cannot change your own role.', 'error');
+      return { success: false };
+    }
+    if (![ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE].includes(nextRole)) {
+      return { success: false };
+    }
+
+    const { data, error } = await supabase
+      .from('profiles')
+      .update({ role: nextRole, updated_at: new Date().toISOString() })
+      .eq('id', memberId)
+      .eq('org_id', orgId)
+      .select()
+      .maybeSingle();
+
+    if (error || !data) {
+      showToast(error?.message ? `Role update failed: ${error.message}` : 'Role update blocked by database permissions.', 'error');
+      return { success: false, error };
+    }
+
+    dispatch({ type: 'UPDATE_ORG_MEMBER_ROLE', payload: { id: memberId, role: data.role } });
+    showToast(`Updated role to ${data.role}`, 'success');
+    return { success: true, data };
+  }, [profileRole, profileId, orgId, showToast]);
+
   return (
     <TaskContext.Provider
       value={{
@@ -569,6 +626,7 @@ export function TaskProvider({ children }) {
         updateTaskStatus,
         deleteTask,
         logTaskAction,
+        updateMemberRole,
         fetchTasks: () => fetchTasks(orgId),
         refreshProfile,
         setSigningUp,

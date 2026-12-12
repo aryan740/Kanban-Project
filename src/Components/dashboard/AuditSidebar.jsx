@@ -8,7 +8,8 @@ const ACTION_LABELS = {
   TASK_EDITED: 'Task Updated',
   CHECKLIST_UPDATE: 'Checklist Updated',
   TASK_DELETED: 'Moved to Trash',
-  TASK_RESTORED: 'Task Restored'
+  TASK_RESTORED: 'Task Restored',
+  COMMENT: 'Comment Added'
 };
 
 export default function AuditSidebar({ task, onClose }) {

@@ -1,14 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { useTasks } from './Context/TaskContext';
 import { supabase } from './lib/supabaseClient';
-import Auth from './Components/auth/Auth';
 import Header from './Components/layout/Header';
 import Board from './Components/layout/Board';
-import Modal from './Components/shared/Modal';
 import Analytics from './Components/dashboard/Analytics';
-import AuditSidebar from './Components/dashboard/AuditSidebar';
-import GlobalLogCenter from './Components/dashboard/GlobalLogCenter';
 import { AlertTriangle, Building2, UserPlus } from 'lucide-react';
+
+const Auth = lazy(() => import('./Components/auth/Auth'));
+const Modal = lazy(() => import('./Components/shared/Modal'));
+const AuditSidebar = lazy(() => import('./Components/dashboard/AuditSidebar'));
+const GlobalLogCenter = lazy(() => import('./Components/dashboard/GlobalLogCenter'));
 
 function MissingWorkspaceSetup({ user, profile, refreshProfile, showToast }) {
   const [mode, setMode] = useState('create');
@@ -150,6 +151,15 @@ function MissingWorkspaceSetup({ user, profile, refreshProfile, showToast }) {
   );
 }
 
+function PageSpinner({ label = 'Loading workspace...' }) {
+  return (
+    <div className="min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 flex flex-col items-center justify-center gap-3">
+      <div className="w-5 h-5 border-2 border-zinc-400 border-t-zinc-900 dark:border-zinc-700 dark:border-t-zinc-100 rounded-full animate-spin" />
+      <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{label}</span>
+    </div>
+  );
+}
+
 export default function App() {
   const { user, profile, loading, isWorkspaceHydrating, refreshProfile, showToast } = useTasks();
   const [modalState, setModalState] = useState(null);
@@ -205,18 +215,15 @@ export default function App() {
       );
     }
 
-    return (
-      <div className="min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 flex flex-col items-center justify-center gap-3">
-        <div className="w-5 h-5 border-2 border-zinc-400 border-t-zinc-900 dark:border-zinc-700 dark:border-t-zinc-100 rounded-full animate-spin" />
-        <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-          Loading workspace...
-        </span>
-      </div>
-    );
+    return <PageSpinner />;
   }
 
   if (!user) {
-    return <Auth />;
+    return (
+      <Suspense fallback={<PageSpinner label="Loading..." />}>
+        <Auth />
+      </Suspense>
+    );
   }
 
   if (profile && !profile.org_id) {
@@ -245,26 +252,30 @@ export default function App() {
         />
       </main>
 
-      {modalState && (
-        <Modal
-          mode={modalState.mode}
-          taskToEdit={modalState.task}
-          initialStatus={modalState.initialStatus}
-          onClose={() => setModalState(null)}
-        />
-      )}
+      <Suspense fallback={null}>
+        {modalState && (
+          <Modal
+            mode={modalState.mode}
+            taskToEdit={modalState.task}
+            initialStatus={modalState.initialStatus}
+            onClose={() => setModalState(null)}
+          />
+        )}
 
-      {activeAuditTask && (
-        <AuditSidebar
-          task={activeAuditTask}
-          onClose={() => setActiveAuditTask(null)}
-        />
-      )}
+        {activeAuditTask && (
+          <AuditSidebar
+            task={activeAuditTask}
+            onClose={() => setActiveAuditTask(null)}
+          />
+        )}
 
-      <GlobalLogCenter
-        isOpen={showGeneralLogs}
-        onClose={() => setShowGeneralLogs(false)}
-      />
+        {showGeneralLogs && (
+          <GlobalLogCenter
+            isOpen={showGeneralLogs}
+            onClose={() => setShowGeneralLogs(false)}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }
